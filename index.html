@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="no">
 <head>
+<meta name="theme-color" content="#ffdee2">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bestill fotografering | Fotostallen</title>
@@ -11,7 +12,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #e8e7e4;
@@ -559,11 +560,228 @@
   .slot-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
   .slot-legend span { display: inline-flex; align-items: center; gap: 5px; }
 </style>
+
+<style id="fotoboka">
+  /* ===== Fotostallen-stilen fra nettsiden (fotobok.css): rosa kant, hvitt ark, Space Mono, røde streker ===== */
+  :root {
+    --rosa: #ffdee2; --rod: #d9383e; --rod-merke: #e64549; --svart: #010102; --papir: #fffdfc; --gra: #6b6467;
+    --ease: cubic-bezier(.2,.8,.1,1);       /* myk landing */
+    --curtain: cubic-bezier(.77,0,.18,1);   /* forheng */
+    --edge: clamp(10px, 1.8vw, 26px);
+    --pad: clamp(18px, 3.9vw, 56px);
+    --bg: #fffdfc; --card: #fffdfc; --surface: #fffdfc; --ink: #010102; --muted: #6b6467; --faint: #b9aeb1;
+    --line: rgba(1,1,2,.16); --dot: #e9cfd3; --accent: #d9383e; --accent-dark: #b3262c; --accent-soft: #ffdee2;
+    --sans: "Space Mono", "Courier New", monospace; --cond: "Space Mono", "Courier New", monospace;
+  }
+  .step.painted { --card: #fffdfc !important; --surface: #fffdfc !important; --bg: #fffdfc !important; --muted: #6b6467 !important; --faint: #b9aeb1 !important; --accent: #d9383e !important; --accent-soft: #ffdee2 !important; }
+  html { background: var(--rosa); }
+  body { background: var(--rosa); padding: var(--edge); font: 14px/1.55 var(--sans); }
+  html { scrollbar-color: var(--rod) var(--rosa); -webkit-tap-highlight-color: rgba(217,56,62,.15); }
+  .embedded body { padding: 0; }
+  ::selection { background: var(--rod); color: #fff; }
+  h1, h2, h3 { text-wrap: balance; }
+  button, label, summary, .stepper li { touch-action: manipulation; }
+  a { text-underline-offset: 3px; }
+  .addon .box, .seg span { transition: background .15s, border-color .15s, color .15s; }
+  input, textarea { caret-color: var(--rod); }
+  .wrap { background: var(--papir); max-width: 1240px; padding: 0 var(--pad) var(--pad); }
+  .wrap * { border-radius: 0 !important; }
+  :focus-visible { outline-color: var(--rod) !important; }
+
+  /* Topp: logomerke, løpetekst og sidetall i margen, overskrift ord for ord */
+  .head { margin: 0 0 clamp(30px, 6vh, 64px); padding: 0; overflow: visible; }
+  .head-panel { width: 100%; min-height: 0; gap: clamp(44px, 12vh, 120px); padding: 20px 0 0; background: none; box-shadow: none; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 400; letter-spacing: .04em; color: var(--gra); }
+  .brand img { width: 34px; height: 34px; }
+  .stamp { right: 0; top: 20px; font-size: 12px; }
+  .stamp b { font-size: 15px; font-weight: 700; }
+  .stamp span { font-weight: 400; letter-spacing: .04em; color: var(--gra); }
+  .head-top { padding-right: 90px; }
+  h1 { font-size: clamp(34px, 6vw, 76px); font-weight: 700; letter-spacing: -.04em; line-height: 1; }
+  .lead { font-size: 13px; }
+  .stepper { gap: clamp(10px, 1.5vw, 22px); }
+  .stepper li { height: 28px; padding: 0; font-size: 12px; font-weight: 400; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat !important; transition: background-size .45s var(--ease), color .3s;
+    opacity: 0; transform: translateY(-6px); }
+  .in .stepper li { opacity: 1; transform: none; transition: opacity .6s, transform .8s var(--ease), background-size .45s var(--ease), color .3s; transition-delay: calc(.15s + var(--i, 0) * .06s); }
+  .stepper li .n { font-size: 12px; font-weight: 700; opacity: 1; }
+  .stepper li .n::before { content: "0"; }
+  .stepper li.done:hover, .stepper li.cur { background-size: 100% 1px !important; }
+  .stepper li.cur { color: var(--rod); }
+  /* Ord i masker */
+  .wm { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
+  .wm > span { display: inline-block; transform: translateY(112%); transition: transform 1s var(--ease); transition-delay: calc(var(--w, 0) * 70ms + .1s); }
+  .in .wm > span { transform: none; }
+  .head .lead { opacity: 0; transform: translateY(8px); transition: opacity .6s .5s, transform .8s var(--ease) .5s; }
+  .head.in .lead { opacity: 1; transform: none; }
+
+  /* Seksjonene: sidetall, strek som tegnes ut, overskrift ord for ord */
+  .layout { grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(24px, 3.5vw, 52px); }
+  form { counter-reset: steg; }
+  .step { counter-increment: steg; }
+  .step + .step { margin-top: clamp(56px, 9vh, 96px); }
+  .sec-head { position: relative; display: block; margin: 0 0 22px; padding-top: 22px; }
+  .sec-head::before { content: "0" counter(steg) " / 04"; position: absolute; right: 0; top: 12px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sec-head::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--svart); transform: scaleX(0); transform-origin: 0 50%; transition: transform 1.1s var(--curtain); }
+  .sec-head.in::after { transform: scaleX(1); }
+  .sec-head h2 { font-size: clamp(28px, 4vw, 50px); font-weight: 700; text-transform: none; letter-spacing: -.04em; line-height: 1; }
+  .sec-head p { margin-top: 10px; text-align: left; font-size: 12px; color: var(--gra) !important; }
+  .card { background: none; padding: 0; }
+  .stack { gap: 34px; }
+  .stack > .card + .card, .stack > .notice + .card { border-top: 1px solid var(--line); padding-top: 28px; }
+  .label, .glabel, .field label, .orient .lab { font-size: 12px; font-weight: 400; letter-spacing: .04em; }
+  .hint { font-size: 12px; }
+
+  /* Tjenester og tillegg: rader som i katalogtabellen. Strektegningene er urørt. */
+  .rows, .addons { gap: 0; border-bottom: 1px solid var(--line); }
+  .row, .addon { border: 0; border-top: 1px solid var(--line); background: none; box-shadow: none !important; padding: 12px 10px; transition: background .35s var(--ease); }
+  .row:hover, .addon:hover { background: #fff5f6; }
+  .row:has(input:checked), .addon:not(.bundle):has(input:checked), .addon.bundle.on { background: var(--rosa); border-color: var(--line); --bg: #ffdee2; }
+  .row:has(input:checked) + .row, .addon:has(input:checked) + .addon { border-top-color: var(--line); }
+  .row .ill, .addon .ill { background: none; }
+  .row .t { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+  .row .d, .addon .lbl small { font-size: 12px; }
+  .addon .lbl { font-size: 14px; font-weight: 700; }
+  .row .dot, .addon .box, .vsub .box { border: 1px solid var(--svart); }
+  .row:has(input:checked) .dot { border: 6px solid var(--rod); }
+  .vsub { background: var(--papir); border-color: var(--line); }
+  .vsub:has(input:checked) { border-color: var(--rod); }
+  .chip span { height: 40px; padding: 0 16px; border: 1px solid var(--svart); font-size: 12px; font-weight: 400; transition: background .25s, color .25s, transform .35s var(--ease); }
+  .chip span:hover { transform: translateY(-2px); }
+  .chip span:active { transform: scale(.97); transition-duration: .1s; }
+  .chip input:checked + span { background: var(--rod); border-color: var(--rod); }
+  .chips.compact .chip span { font-size: 12px; }
+
+  /* Felt */
+  .field input, .field textarea { font-size: 16px; font-weight: 400; letter-spacing: -.01em; border-bottom: 1px solid var(--svart); }
+  .field input::placeholder, .field textarea::placeholder { color: #7d7275; }
+  .field input:focus, .field textarea:focus { border-bottom-color: var(--rod); box-shadow: 0 1px 0 var(--rod); }
+  .suggest { background: var(--papir); border: 1px solid rgba(1,1,2,.12); box-shadow: 0 18px 40px rgba(1,1,2,.12); padding: 4px; }
+  .suggest li.act, .suggest li:hover { background: var(--rosa); }
+  .wx, .travel-note, .terms, .sunplan .sp-now, .notice, .review, .opt-card, .opt-card[open], .ph-current, .err-summary { background: #fff5f6; border-color: var(--line); }
+  .notice { color: var(--accent-dark); }
+  .seg { background: none; border: 1px solid var(--svart); padding: 0; gap: 0; }
+  .seg span { font-size: 12px; }
+  .seg label + label span { border-left: 1px solid var(--svart); }
+  .seg input:checked + span { background: var(--svart); color: var(--rosa); box-shadow: none; }
+  .switch .track, .switch .track::after { border-radius: 999px !important; }
+  .oc-ic, .oc-tag { background: var(--rosa); }
+  .sunplan h3 { font-size: clamp(24px, 3vw, 34px); font-weight: 700; letter-spacing: -.04em; }
+  .sunplan .sp-sub { font-size: 13px; }
+  .sunplan .sp-row > .ic { border-radius: 50% !important; }
+
+  /* Kalender: skarpe ruter som avdekkes med forhenget */
+  .cal { padding: 0; column-gap: clamp(24px, 4vw, 52px); }
+  .stack > .cal { padding: 28px 0 0; }
+  .cal .nav .m { font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+  .cal .bigday { font-size: clamp(96px, 11vw, 150px); letter-spacing: -.04em; margin-left: -8px; }
+  .cal .bigday.none { color: var(--rosa); }
+  .cal .meta .mon, .cal .meta .yr, .cal .meta .wd { font-size: 16px; }
+  .wk, .days { gap: 4px; }
+  .day { background: var(--papir); box-shadow: inset 0 0 0 1px rgba(1,1,2,.55); font-size: 12px; font-weight: 700; transition: background .25s, color .25s, transform .35s var(--ease); }
+  .day:hover { transform: translateY(-2px); background: var(--rosa); box-shadow: inset 0 0 0 1px var(--svart); }
+  .day.past { color: #c9b6ba; }
+  .day.full { color: #9d8f93; }
+  .day.today { box-shadow: inset 0 0 0 2px var(--rod); color: var(--rod); }
+  .day.sel { background: var(--rod); color: #fff; }
+  .days.build .day { animation: forheng .8s var(--curtain) both; animation-delay: calc(var(--i) * 12ms + 120ms); }
+  @keyframes forheng { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+  .time { height: 44px; border: 1px solid var(--svart); font-size: 13px; font-weight: 400; transition: background .25s, color .25s, transform .35s var(--ease); }
+  .time:hover { transform: translateY(-2px); }
+  .time.sel { background: var(--rod); border-color: var(--rod); font-weight: 700; }
+  .time[disabled] { background: none; border-color: var(--line); color: #b9aeb1; }
+  .time .ic { color: var(--rod); }
+
+  /* Fotograf: søkerhjørnene fokuserer rundt den valgte */
+  .ph-grid { gap: 18px 14px; }
+  .ph { position: relative; background: none; border: 0; padding: 0; box-shadow: none !important; }
+  .ph .photo { background: var(--rosa); color: var(--rod); }
+  .ph .photo.any { background: var(--rod); color: #fff; }
+  .ph .nm { padding: 0; font-size: 13px; font-weight: 700; }
+  .ph .st { padding: 0; font-size: 12px; margin-top: -8px; }
+  .ph.sel .st { color: var(--rod); }
+  .ph::before { content: ""; position: absolute; inset: -6px -6px auto -6px; aspect-ratio: 1; z-index: 1; pointer-events: none; opacity: 0; transform: scale(1.14);
+    --c: var(--rod) 0 2px, transparent 0; --s: 16px 16px no-repeat;
+    background:
+      linear-gradient(var(--c)) 0 0 / var(--s), linear-gradient(90deg, var(--c)) 0 0 / var(--s),
+      linear-gradient(var(--c)) 100% 0 / var(--s), linear-gradient(270deg, var(--c)) 100% 0 / var(--s),
+      linear-gradient(0deg, var(--c)) 0 100% / var(--s), linear-gradient(90deg, var(--c)) 0 100% / var(--s),
+      linear-gradient(0deg, var(--c)) 100% 100% / var(--s), linear-gradient(270deg, var(--c)) 100% 100% / var(--s); }
+  .ph.sel::before { opacity: 1; transform: none; transition: opacity .3s, transform .9s var(--ease); }
+
+  /* Knapper: den røde pillen fra menyen */
+  .btn { border-radius: 999px !important; border: 1px solid var(--svart); height: 48px; font-size: 13px; transition: transform .35s var(--ease), box-shadow .35s; }
+  .btn.primary { background: var(--rod); border-color: var(--rod); padding: 0 24px; gap: 10px; }
+  .btn.primary::after { content: "→"; width: auto; height: auto; background: none; transition: transform .35s var(--ease); }
+  .btn.primary:hover { background: var(--rod); transform: translateY(-2px); box-shadow: 0 8px 18px -8px rgba(230,69,73,.7); }
+  .btn.primary:hover::after { transform: translateX(4px); }
+  .btn:active { transform: translateY(0) scale(.97) !important; transition-duration: .1s; }
+  .linkbtn, footer a, .terms a { color: var(--rod); background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .45s var(--ease); text-decoration: none; }
+  .linkbtn:hover, footer a:hover, .terms a:hover { background-size: 100% 1px; }
+
+  /* Oversikten: rosa lapp med etikett/verdi-tabell og fremdriftslinje */
+  .summary { background: var(--rosa); padding: 20px 20px 14px; top: var(--edge); --muted: #73474e; --gra: #73474e; --faint: #a98089; }
+  .pill { background: none; color: var(--svart); height: auto; padding: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+  .prog { margin-top: 14px; }
+  .prog-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; color: var(--gra); }
+  .prog-top b { font-size: 20px; font-weight: 700; letter-spacing: -.04em; color: var(--svart); font-variant-numeric: tabular-nums; }
+  .prog-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 8px; }
+  .prog-bar span { height: 2px; background: rgba(1,1,2,.18); overflow: hidden; }
+  .prog-bar i { display: block; height: 100%; background: var(--rod); transform: scaleX(0); transform-origin: 0 50%; transition: transform .9s var(--curtain); }
+  .sum-date { margin: 20px 0 14px; }
+  .sum-date .lab { font-size: 12px; font-weight: 400; letter-spacing: .04em; }
+  .sum-date .val { font-size: 30px; font-weight: 700; letter-spacing: -.04em; }
+  .sum-date .sub { font-size: 12px; }
+  .sum-list div { grid-template-columns: 74px 1fr; font-size: 12px; padding: 9px 0; border-top-color: rgba(1,1,2,.18); }
+  .sum-list dt { font-size: 12px; }
+  .sum-list dd { font-weight: 700; }
+
+  /* Kvittering: søkerhjørnene samles rundt haken, som introen på forsiden */
+  .confetti { display: none; }
+  .success .ring { fill: var(--rod); }
+  .success::before { content: ""; position: absolute; left: 50%; top: 50%; width: 150px; height: 150px; margin: -75px 0 0 -75px; opacity: 0;
+    --c: var(--rod) 0 2px, transparent 0; --s: 22px 22px no-repeat;
+    background:
+      linear-gradient(var(--c)) 0 0 / var(--s), linear-gradient(90deg, var(--c)) 0 0 / var(--s),
+      linear-gradient(var(--c)) 100% 0 / var(--s), linear-gradient(270deg, var(--c)) 100% 0 / var(--s),
+      linear-gradient(0deg, var(--c)) 0 100% / var(--s), linear-gradient(90deg, var(--c)) 0 100% / var(--s),
+      linear-gradient(0deg, var(--c)) 100% 100% / var(--s), linear-gradient(270deg, var(--c)) 100% 100% / var(--s); }
+  .receipt.play .success::before { animation: fokus 1.1s var(--ease) forwards; }
+  @keyframes fokus { 0% { opacity: 0; transform: scale(1.9); } 30% { opacity: 1; } 70% { transform: scale(.94); } 100% { opacity: 1; transform: scale(1); } }
+  .receipt .bigthanks { font-weight: 700; letter-spacing: -.04em; font-size: clamp(56px, 8vw, 96px); }
+  footer .cond { font-size: 16px; text-transform: none; letter-spacing: -.03em; }
+  footer span { font-size: 12px; }
+  .step.open { animation: open .9s var(--ease) both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wm > span, .head .lead, .stepper li { transform: none !important; opacity: 1 !important; transition: none !important; }
+    .sec-head::after { transform: none; transition: none; }
+    .days.build .day, .receipt.play .success::before { animation: none !important; }
+    .receipt .success::before { opacity: 1; }
+    .prog-bar i, .ph::before { transition: none; }
+  }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    /* Fremdriften følger med øverst mens man blar */
+    .summary { padding: 0; position: sticky; top: 0; z-index: 6; }
+    .summary details[open] .sum-list { max-height: 50vh; overflow: auto; overscroll-behavior: contain; }
+    .step { scroll-margin-top: 104px; }
+    .summary > .prog { margin: 0; padding: 14px 18px 2px; }
+    .summary details summary { padding: 12px 18px 14px; font-size: 12px; }
+    .summary details .sum-list { padding: 0 18px 10px; }
+  }
+  @media (max-width: 600px) {
+    .wrap { padding: 0 16px 28px; }
+    .head { margin: 0 0 30px; padding: 0; }
+    .head-panel { width: 100%; padding: 16px 0 0; gap: 40px; }
+    .head-top { padding-right: 0; }
+    .stepper li { padding: 0; }
+    .field input, .field textarea { font-size: 16px; }
+  }
+</style>
 </head>
 <body>
 <main class="wrap">
   <header class="head">
-    <span class="deco-circle" aria-hidden="true"></span><span class="deco-dot d1" aria-hidden="true"></span><span class="deco-dot d2" aria-hidden="true"></span>
     <div class="stamp" aria-hidden="true"><b id="stampYear"></b><span id="stampMonth"></span></div>
     <div class="head-panel">
     <div class="head-top">
@@ -808,6 +1026,10 @@
 
     <aside class="summary card" aria-label="Din bestilling">
       <span class="pill">Din bestilling</span>
+      <div class="prog" id="prog">
+        <div class="prog-top"><b id="progPct">0 %</b><span id="progLab">Steg 01 / 04</span></div>
+        <div class="prog-bar" id="progBar" role="progressbar" aria-label="Fremdrift i bestillingen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span><i></i></span><span><i></i></span><span><i></i></span><span><i></i></span></div>
+      </div>
       <div class="sum-date">
         <div>
           <div class="lab">Ønsket dato</div>
@@ -1807,6 +2029,24 @@ function update() {
   const d = state.date && new Date(state.date + "T12:00");
   const short = [serviceText().split(" + ")[0], d && state.time ? `${d.getDate()}. ${MONTHS[d.getMonth()].slice(0, 3)} kl. ${state.time}` : ""].filter(Boolean).join(" · ");
   $("#sumShort").textContent = short || "Ingen valg ennå";
+  updateProgress();
+}
+// Hvert steg er en fjerdedel; fylles etter hvor mange påkrevde valg som er gjort.
+const progMax = {};
+function updateProgress() {
+  const names = ["Tjenester", "Tid og sted", "Fotograf", "Kontakt"];
+  const parts = [1, 2, 3, 4].map(n => {
+    if (n === 3) return state.maxStep >= 3 ? 1 : 0;       // fotograf er forhåndsvalgt, teller når steget er nådd
+    const left = problems(n).length;
+    progMax[n] = Math.max(progMax[n] || 0, left, 1);
+    return 1 - left / progMax[n];
+  });
+  const pct = Math.round(parts.reduce((a, b) => a + b, 0) / 4 * 100);
+  $$("#progBar i").forEach((el, i) => { el.style.transform = `scaleX(${parts[i]})`; });
+  $("#progBar").setAttribute("aria-valuenow", pct);
+  $("#progPct").textContent = pct + " %";
+  $("#prog").classList.toggle("done", pct === 100);
+  $("#progLab").textContent = pct === 100 ? "Klar til å sende" : `Steg 0${state.step} / 04 · ${names[state.step - 1]}`;
 }
 
 /* ---------- Steg og validering ---------- */
@@ -2168,105 +2408,6 @@ $("#again").addEventListener("click", () => {
 
 $("#stampYear").textContent = today.getFullYear();
 
-// Prikken og malingen. Så snart kunden begynner å scrolle toppen ut, glir sirkelen av seg selv i en bue ned, krymper
-// og legger seg som et punktum etter overskriften til Tjenester (utløser med margin, ikke scroll-styrt: da treffer
-// den alltid, også på korte sider, og blafrer ikke om man scroller litt fram og tilbake); da vokser et avrundet rødt felt ut fra den, bak seksjonen. Går kunden
-// videre, trekker feltet seg inn i prikken igjen, prikken glir ned til neste overskrift, og feltet vokser ut der.
-// Bevegelsen er fjærdempet per bilde (bremser inn mot målet). Alt måles med IntersectionObserver, som også virker
-// når siden ligger i en iframe på fotostallen.no (der scroller bare foreldresiden, og rootMargin ignoreres).
-{
-  const head = $(".head"), dot = $(".deco-circle");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const small = () => innerWidth < 600;
-  let sink = 0, away = false, current = 1, painted = 0, raf = 0, last = 0;
-  const pos = { x: 0, y: 0, s: 1 }, visible = new Map(), paints = new Map();
-
-  const docRect = el => { const r = el.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; };
-  const origin = () => { const h = docRect(head); return { x: h.x + dot.offsetLeft + dot.offsetWidth / 2, y: h.y + dot.offsetTop + dot.offsetHeight / 2 }; };
-  const dotSize = () => small() ? 12 : 16;
-  // Landingspunkt: som et punktum rett etter overskriften, på grunnlinjen.
-  function landing(k) {
-    const h2 = docRect($(`.step[data-step="${k}"] .sec-head h2`)), d = dotSize();
-    return { x: h2.x + h2.w + d * .9, y: h2.y + h2.h * .82 - d / 2 };
-  }
-  function target() {
-    if (!away) { const o = origin(); return { x: o.x, y: o.y, s: 1 }; }
-    const l = landing(current);
-    return { x: l.x, y: l.y, s: dotSize() / dot.offsetWidth };
-  }
-
-  function box(k) {
-    const pad = small() ? 12 : 22, s = docRect($(`.step[data-step="${k}"]`)), l = landing(k);
-    const top = pad * 1.6;
-    return { x: s.x - pad, y: s.y - top, w: s.w + pad * 2, h: s.h + top + pad + 12, ox: l.x - s.x + pad, oy: l.y - s.y + top };
-  }
-  function layoutPaint(el, k) {
-    const b = box(k);
-    Object.assign(el.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, height: `${b.h}px` });
-    el.style.setProperty("--ox", `${b.ox}px`);
-    el.style.setProperty("--oy", `${b.oy}px`);
-  }
-  function setPainted(k) {
-    if (k === painted) return;
-    if (painted) paints.get(painted).classList.remove("on");
-    if (k) {
-      let el = paints.get(k);
-      if (!el) { el = document.createElement("div"); el.className = "paint"; el.setAttribute("aria-hidden", "true"); document.body.prepend(el); paints.set(k, el); }
-      layoutPaint(el, k);
-      void el.offsetWidth;
-      el.classList.add("on");
-    }
-    $$(".step").forEach(sec => sec.classList.toggle("painted", +sec.dataset.step === k));
-    dot.classList.toggle("landed", !!k);
-    painted = k;
-  }
-
-  function frame(t) {
-    const dt = Math.min(.05, last ? (t - last) / 1000 : 1 / 60); last = t;
-    const g = target(), o = origin();
-    // Fjærdemping som bremser inn mot målet. Loddrett går raskere enn vannrett, så banen blir en bue
-    // (først ned, ut under panelet, så inn mot overskriften).
-    const kx = 1 - Math.exp(-dt * 4.5), ky = 1 - Math.exp(-dt * 8), ks = 1 - Math.exp(-dt * 6);
-    const py = pos.y;
-    pos.x += (g.x - pos.x) * kx; pos.y += (g.y - pos.y) * ky; pos.s += (g.s - pos.s) * ks;
-    // Litt flytende: prikken strekkes lett i fartsretningen.
-    const st = Math.min(.18, Math.abs(pos.y - py) / dt / 5000);
-    dot.style.transform = `translate(${pos.x - o.x}px, ${pos.y - o.y}px) scale(${pos.s * (1 - st / 2)}, ${pos.s * (1 + st)})`;
-    const dist = Math.hypot(g.x - pos.x, g.y - pos.y);
-    setPainted(away && dist < 20 ? current : 0);
-    raf = dist < .3 && Math.abs(g.s - pos.s) < .0005 ? 0 : requestAnimationFrame(frame);
-  }
-  function kick() {
-    if (painted) layoutPaint(paints.get(painted), painted);
-    if (!raf && !reduce) { last = 0; raf = requestAnimationFrame(frame); }
-  }
-  if (!reduce) { const o = origin(); pos.x = o.x; pos.y = o.y; }
-
-  // Sink: hvor mye av toppen som er scrollet ut.
-  new IntersectionObserver(([e]) => {
-    const h = e.boundingClientRect.height;
-    // Toppen ligger øverst på siden, så er den helt ute av syne, er den scrollet forbi.
-    if (!e.isIntersecting) sink = 1;
-    else sink = e.intersectionRect.top > e.boundingClientRect.top + .5 ? (h - e.intersectionRect.height) / h : 0;
-    head.style.setProperty("--sink", sink < .03 ? 0 : sink.toFixed(3));
-    // Av gårde når en femtedel av toppen er scrollet ut; tilbake først helt øverst.
-    if (!away && sink > .2) away = true;
-    else if (away && sink < .05) away = false;
-    kick();
-  }, { threshold: Array.from({ length: 101 }, (_, i) => i / 100) }).observe(head);
-
-  // Gjeldende seksjon: den som tar mest plass i vinduet.
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => visible.set(+e.target.dataset.step, e.isIntersecting ? e.intersectionRect.height : 0));
-    let best = 1, most = -1;
-    visible.forEach((v, k) => { if (v > most || (v === most && k > best)) { best = k; most = v; } });
-    if (best !== current) { current = best; kick(); }
-  }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
-  $$(".step").forEach(sec => io.observe(sec));
-  // Innholdet endrer høyde (kalender, valg, åpne felt): flytt prikken og feltet med.
-  new ResizeObserver(kick).observe($(".layout"));
-  addEventListener("resize", kick);
-}
 $("#stampMonth").textContent = MONTHS[today.getMonth()].toUpperCase();
 
 updateFaktura();
@@ -2288,5 +2429,37 @@ if (window.self !== window.top) {
 }
 </script>
 
+
+<script>
+// Fotostallen-stilen: logomerke, overskrifter ord for ord og små tekster som «dekodes» (som på nettsiden).
+(() => {
+  const rolig = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const brand = document.querySelector(".brand");
+  brand.innerHTML = '<img src="img/fs_logo_red_rgb.png" alt="" width="34" height="34"><span translate="no">Fotostallen · Booking</span>';
+  document.querySelectorAll(".stepper li").forEach((li, i) => li.style.setProperty("--i", i));
+  document.querySelectorAll("h1, .sec-head h2").forEach(h => {
+    h.innerHTML = h.textContent.trim().split(/\s+/).map((w, i) => `<span class="wm"><span style="--w:${i}">${w}</span></span>`).join(" ");
+  });
+  const tegn = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/·";
+  function dekod(el) {
+    if (rolig || el.dataset.dekodet || el.children.length) return;
+    el.dataset.dekodet = 1;
+    const mal = el.textContent, start = performance.now(), tid = 600;
+    (function steg(na) {
+      const k = Math.min(1, (na - start) / tid), klar = Math.floor(mal.length * k);
+      el.textContent = mal.slice(0, klar) + [...mal.slice(klar)].map(c => c === " " ? " " : tegn[Math.random() * tegn.length | 0]).join("");
+      if (k < 1) requestAnimationFrame(steg); else el.textContent = mal;
+    })(start);
+  }
+  const se = new IntersectionObserver(ents => ents.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    e.target.closest(".step")?.querySelectorAll(".sec-head p, .glabel").forEach(dekod);
+    se.unobserve(e.target);
+  }), { threshold: .3 });
+  document.querySelectorAll(".sec-head").forEach(el => se.observe(el));
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(".head").classList.add("in")));
+})();
+</script>
 </body>
 </html>
