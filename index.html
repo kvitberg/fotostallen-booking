@@ -958,14 +958,14 @@
               <label class="chip"><input type="radio" name="selgerKontakt" value="nei" checked><span>Nei</span></label>
               <label class="chip"><input type="radio" name="selgerKontakt" value="ja"><span>Ja, kontakt selger</span></label>
             </div>
-            <p class="q" id="qBekreft">Skal selger få bekreftelse på oppdraget?</p>
+            <p class="q" id="qBekreft">Skal selger få beskjed om forespørselen?</p>
             <div class="chips" role="radiogroup" aria-labelledby="qBekreft">
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="ingen" checked><span>Nei</span></label>
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="sms"><span>SMS</span></label>
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="epost"><span>E-post</span></label>
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="begge"><span>Begge</span></label>
             </div>
-            <p class="hint">Kunden får en bekreftelse på e-post når forespørselen er registrert.</p>
+            <p class="hint">Kunden får en e-post når forespørselen er registrert.</p>
                       </section>
 
           <section class="blk subgroup">
@@ -2006,7 +2006,7 @@ function durationText() {
 function selgerRows() {
   const k = radioVal("selgerKontakt"), bek = selgerBek(), rows = [];
   if (k) rows.push(["Selger", (k === "ja" ? "Vi avtaler tid med selger" : "Kontaktes ikke")
-    + (bek !== "ingen" ? `, bekreftelse på ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[bek]}` : "")]);
+    + (bek !== "ingen" ? `, beskjed på ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[bek]}` : "")]);
   if (state.orient) rows.push(["Retning", `Mot ${ORIENT_NAME[state.orient]}`]);
   if ($("#f_nokkel").checked) rows.push(["Nøkkel", ["Nøkkeloppdrag", $("#f_etasje").value.trim() && `etasje ${$("#f_etasje").value.trim()}`, $("#f_leil").value.trim() && `leil. ${$("#f_leil").value.trim()}`].filter(Boolean).join(", ")]);
   return rows;
@@ -2033,6 +2033,8 @@ function update() {
 }
 // Hvert steg er en fjerdedel; fylles etter hvor mange påkrevde valg som er gjort.
 const progMax = {};
+// Alle felt i skjemaet teller, også de som ikke endrer oversikten (f.eks. vilkårene).
+["input", "change"].forEach(t => document.addEventListener(t, e => { if (e.target.closest("#booking")) updateProgress(); }));
 function updateProgress() {
   const names = ["Tjenester", "Tid og sted", "Fotograf", "Kontakt"];
   const parts = [1, 2, 3, 4].map(n => {
@@ -2046,7 +2048,8 @@ function updateProgress() {
   $("#progBar").setAttribute("aria-valuenow", pct);
   $("#progPct").textContent = pct + " %";
   $("#prog").classList.toggle("done", pct === 100);
-  $("#progLab").textContent = pct === 100 ? "Klar til å sende" : `Steg 0${state.step} / 04 · ${names[state.step - 1]}`;
+  const igjen = state.maxStep === 4 ? [1, 2, 4].reduce((a, n) => a + problems(n).length, 0) : 0;
+  $("#progLab").textContent = pct === 100 ? "Klar til å sende" : igjen ? `${igjen} felt gjenstår` : `Steg 0${state.step} / 04 · ${names[state.step - 1]}`;
 }
 
 /* ---------- Steg og validering ---------- */
@@ -2351,7 +2354,7 @@ form.addEventListener("submit", async e => {
       `Faktura: ${faktura}`,
       `Kontakt selger for å avtale tid: ${kontakt ? "Ja" : "Nei"}`,
       selgerTekst ? `Selger: ${selgerTekst}` : "",
-      bek !== "ingen" ? `Bekreftelse til selger: ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[bek]}` : "",
+      bek !== "ingen" ? `Beskjed til selger: ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[bek]}` : "",
       nokkelTekst,
       note,
     ].filter(Boolean).join("\n"));
@@ -2363,6 +2366,7 @@ form.addEventListener("submit", async e => {
       ? `Referanse <span class="ref">${esc(res.ref)}</span>. Vi har holdt av ønsket tid, men den er ikke endelig. Vi gir beskjed hvis tiden må endres. ${kontakt ? "Vi tar kontakt med selger i løpet av dagen for å avtale tidspunkt." : ""}`
       : "Vi fikk ikke reservert tiden automatisk, men forespørselen er sendt. Vi tar kontakt for å bekrefte tid og fotograf.";
     $("#rcSum").innerHTML = rowsHtml(summaryRows());
+    $("#progLab").textContent = "Forespørsel sendt";
     form.hidden = true;
     playSuccess();
     $$("#stepper li").forEach(li => { li.className = "done"; li.style.pointerEvents = "none"; });

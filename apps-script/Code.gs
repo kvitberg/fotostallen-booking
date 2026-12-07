@@ -40,15 +40,19 @@ const CONFIG = {
     henrik: "Henrik Eriksen",
     bjorn: "Bjørn Wad",
   },
-  // iCloud-kalendernavn per fotograf (samme kalendere som fakturaroboten leser).
+  // iCloud-kalendernavn per fotograf (samme kalendere som fakturaroboten leser). Nye bookinger legges her.
   ICLOUD_CALENDARS: {
     glenn: "Glenn Foto",
-    lars: "LPS fotostallen",
+    lars: "LPS Fotostallen 2.0",
     kevin: "Kevin Foto",
     scott: "Scott foto",
     kristine: "Kristine Foto",
     henrik: "Henrik Foto",
     bjorn: "Bjørn Foto",
+  },
+  // Flere kalendere som bare teller som opptatt. Lars Petter har kommende oppdrag i den gamle kalenderen.
+  ICLOUD_ALSO_BUSY: {
+    lars: ["LPS fotostallen"],
   },
   // Tildeles aldri automatisk som «første ledige» (Glenn bor i Ålesund), men kan velges direkte.
   AUTO_ASSIGN_EXCLUDE: ["glenn"],
@@ -322,7 +326,7 @@ function bookingIcs(q, nowMs, assigned) {
   const end = start + (q.duration || CONFIG.DURATION_MIN) * 60e3;
   const who = CONFIG.PHOTOGRAPHERS[assigned] || assigned;
   const desc = [
-    "Bestilt via fotostallen.no – tidspunktet må bekreftes med kunden.",
+    "Forespørsel via fotostallen.no – tidspunktet må bekreftes med kunden.",
     "",
     `Fotograf: ${who}${q.photographer === ANY ? " (tildelt som første ledige)" : ""}`,
     `Megler: ${q.navn}`,
@@ -338,7 +342,7 @@ function bookingIcs(q, nowMs, assigned) {
     q.nokkel ? `Nøkkeloppdrag${[q.etasje && `etasje ${q.etasje}`, q.leilighet && `leil. ${q.leilighet}`].filter(Boolean).map(x => `, ${x}`).join("")}` : null,
     q.selgerKontakt ? "Kontakt selger for å avtale tidspunkt." : null,
     q.selgerNavn || q.selgerTlf || q.selgerEpost ? `Selger: ${[q.selgerNavn, q.selgerTlf, q.selgerEpost].filter(Boolean).join(", ")}` : null,
-    q.selgerBekreftelse && q.selgerBekreftelse !== "ingen" ? `Bekreftelse til selger: ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[q.selgerBekreftelse]}` : null,
+    q.selgerBekreftelse && q.selgerBekreftelse !== "ingen" ? `Beskjed til selger: ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[q.selgerBekreftelse]}` : null,
     q.services ? `Tjenester: ${q.services}` : `Produkter: ${(q.products || []).join(", ") || "–"}`,
     q.note ? `Notat: ${q.note}` : null,
   ].filter(x => x !== null).join("\n");
@@ -360,7 +364,7 @@ function bookingIcs(q, nowMs, assigned) {
 
 function bookingTitle(q) {
   const safe = t => String(t || "").replace(/[:\[\]]/g, " ").replace(/\b(faktura\w*|utsatt)\b/gi, " ").replace(/\s+/g, " ").trim();
-  return ["Nettbooking fotografering", safe(q.navn), safe(q.address)].filter(Boolean).join(" – ");
+  return ["Forespørsel om nettbooking", safe(q.navn), safe(q.address)].filter(Boolean).join(" – ");
 }
 
 /** Brukes av synkjobben når en booking står som «første ledige»: første ledige fotograf som kan tildeles automatisk. */
@@ -432,7 +436,7 @@ function sendConfirmation(q, ref) {
     const body = [
       `Hei ${q.navn.split(" ")[0]},`,
       "",
-      "Takk for bestillingen! Vi har satt av tiden, og bekrefter så snart vi kan.",
+      "Takk for forespørselen! Vi har holdt av ønsket tid, men den er ikke endelig. Vi gir beskjed så snart vi kan.",
       "",
       `Tjenester: ${q.services || (q.products || []).join(", ")}`,
       `Tid: ${dato} kl. ${q.time}–${end}`,
@@ -444,7 +448,7 @@ function sendConfirmation(q, ref) {
       "",
       "Hilsen Fotostallen",
     ].join("\n");
-    GmailApp.sendEmail(q.epost, `Bestilling mottatt – ${dato} kl. ${q.time} (${ref})`, body, { from, name: "Fotostallen", replyTo: from, bcc: from });
+    GmailApp.sendEmail(q.epost, `Forespørsel mottatt – ${dato} kl. ${q.time} (${ref})`, body, { from, name: "Fotostallen", replyTo: from, bcc: from });
     return true;
   } catch (err) {
     console.error(err);

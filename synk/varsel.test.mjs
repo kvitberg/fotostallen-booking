@@ -15,13 +15,13 @@ const q = {
 
 test("SMS er kort og har det fotografen trenger", () => {
   const { sms } = lagTekster(q, "Kristine Elvemo", "FS-9225D5A2", 90);
-  assert.strictEqual(sms, "Ny booking (første ledige): tirsdag 20.10 kl. 09:30–11:00, Torggata 1, 0181 Oslo. Dagfotografering, hel bolig + drone. Megler: Kari Nordmann, 99 99 99 99. Ref. FS-9225D5A2");
+  assert.strictEqual(sms, "Ny forespørsel om nettbooking (første ledige): tirsdag 20.10 kl. 09:30–11:00, Torggata 1, 0181 Oslo. Dagfotografering, hel bolig + drone. Megler: Kari Nordmann, 99 99 99 99. Ref. FS-9225D5A2");
   assert.ok(sms.length < 300, "passer i to SMS-er");
 });
 
 test("e-posten har emne og alle detaljer", () => {
   const { emne, epost } = lagTekster(q, "Kristine Elvemo", "FS-9225D5A2", 90);
-  assert.strictEqual(emne, "Ny booking tirsdag 20.10 kl. 09:30–11:00 – Torggata 1, 0181 Oslo");
+  assert.strictEqual(emne, "Ny forespørsel om nettbooking tirsdag 20.10 kl. 09:30–11:00 – Torggata 1, 0181 Oslo");
   assert.ok(epost.startsWith("Hei Kristine,"));
   for (const s of ["Oppdragsnr.: 4711", "Faktura til: Krogsveen AS", "Kommentar: Kunden valgte første ledige. Ring på.", "Referanse: FS-9225D5A2"]) assert.ok(epost.includes(s), s);
   assert.ok(!epost.includes("Størrelse"), "tomme felt utelates");
@@ -61,7 +61,7 @@ test("innsender får bekreftelse; skal selger kontaktes, står det i meldingen",
 test("selger: dato og «kommer tilbake med tidspunkt» når tiden skal avtales, ellers tidspunktet", () => {
   const base = { ...q, selgerNavn: "Ola Hansen", selgerTlf: "91234567", selgerEpost: "ola@example.com" };
   const avtales = lagBekreftelser({ ...base, selgerKontakt: true, selgerBekreftelse: "sms" }, "FS-1", 90).selger;
-  assert.strictEqual(avtales.sms, "Hei Ola! Kari Nordmann har bestilt fotografering av boligen i Torggata 1, 0181 Oslo hos Fotostallen. Vi har satt av tirsdag 20. oktober, og kommer tilbake til deg med tidspunkt. Hilsen Fotostallen");
+  assert.strictEqual(avtales.sms, "Hei Ola! Kari Nordmann har sendt en forespørsel om fotografering av boligen i Torggata 1, 0181 Oslo til Fotostallen. Vi har holdt av tirsdag 20. oktober, og kommer tilbake til deg med tidspunkt. Hilsen Fotostallen");
   assert.deepStrictEqual([avtales.sendSms, avtales.sendEpost], [true, false]);
   const fast = lagBekreftelser({ ...base, selgerKontakt: false, selgerBekreftelse: "begge" }, "FS-1", 90).selger;
   assert.ok(fast.sms.includes("Foreløpig tid er tirsdag 20. oktober kl. 09:30–11:00. Vi gir beskjed hvis tiden må endres."));

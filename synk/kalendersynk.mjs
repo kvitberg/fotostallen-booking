@@ -126,17 +126,19 @@ async function icsText(calendar) {
   return objects.map(o => o.data || "").join("\n");
 }
 
-// 1) Opptatt per fotograf
+// 1) Opptatt per fotograf. Bookinger legges i hovedkalenderen, men alle kalenderne til fotografen teller som opptatt.
 const busy = {};
 const cals = {};
 const missing = [];
 for (const [pid, name] of Object.entries(CONFIG.ICLOUD_CALENDARS)) {
-  const cal = byName(name);
-  if (!cal) { missing.push(name); continue; }
-  cals[pid] = cal;
-  busy[pid] = busyFromIcs(await icsText(cal), fromMs, toMs);
+  for (const navn of [name, ...(CONFIG.ICLOUD_ALSO_BUSY[pid] || [])]) {
+    const cal = byName(navn);
+    if (!cal) { missing.push(navn); continue; }
+    if (navn === name) cals[pid] = cal;
+    (busy[pid] = busy[pid] || []).push(...busyFromIcs(await icsText(cal), fromMs, toMs));
+  }
 }
-if (missing.length) log(`Fant ikke kalender: ${missing.join(", ")} (fotografen vises som ledig).`);
+if (missing.length) log(`Fant ikke kalender: ${missing.join(", ")} (oppdrag derfra teller ikke som opptatt).`);
 
 // 2) Nye bookinger fra køen → fotografens kalender
 if (!DRY) {

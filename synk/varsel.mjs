@@ -36,7 +36,7 @@ export function lagTekster(q, who, ref, durationMin) {
   const selger = [q.selgerNavn, q.selgerTlf].filter(Boolean).join(", ");
   const viaForste = q.photographer === "forste" || /første ledige/i.test(q.note || "");
   const sms = [
-    `Ny booking${viaForste ? " (første ledige)" : ""}: ${dato} ${tid}, ${q.address}.`,
+    `Ny forespørsel om nettbooking${viaForste ? " (første ledige)" : ""}: ${dato} ${tid}, ${q.address}.`,
     tjenester ? `${tjenester.charAt(0).toUpperCase()}${tjenester.slice(1)}.` : "",
     `Megler: ${[q.navn, q.telefon].filter(Boolean).join(", ")}.`,
     selger ? `${q.selgerKontakt ? "Avtal tid med selger" : "Selger"}: ${selger}.` : q.selgerKontakt ? "Avtal tid med selger." : "",
@@ -44,11 +44,11 @@ export function lagTekster(q, who, ref, durationMin) {
     q.nokkel ? "Nøkkeloppdrag." : "",
     `Ref. ${ref}`,
   ].filter(Boolean).join(" ");
-  const emne = `Ny booking ${dato} ${tid} – ${q.address}`;
+  const emne = `Ny forespørsel om nettbooking ${dato} ${tid} – ${q.address}`;
   const epost = [
     `Hei ${who.split(" ")[0]},`,
     "",
-    `Du har fått en ny booking via fotostallen.no${viaForste ? " (kunden valgte første ledige)" : ""}. Den ligger i kalenderen din.`,
+    `Du har fått en ny forespørsel om nettbooking via fotostallen.no${viaForste ? " (kunden valgte første ledige)" : ""}. Den ligger i kalenderen din som forespørsel.`,
     "",
     `Tid: ${dato} ${tid}`,
     `Adresse: ${q.address}`,
@@ -116,13 +116,13 @@ export function lagBekreftelser(q, ref, durationMin) {
   let selger = null;
   if (q.selgerBekreftelse && q.selgerBekreftelse !== "ingen") {
     const hei = q.selgerNavn ? `Hei ${fornavn(q.selgerNavn)}!` : "Hei!";
-    const hva = `${q.navn} har bestilt fotografering av boligen i ${q.address} hos Fotostallen.`;
+    const hva = `${q.navn} har sendt en forespørsel om fotografering av boligen i ${q.address} til Fotostallen.`;
     const nar = kontakt
-      ? `Vi har satt av ${dato}, og kommer tilbake til deg med tidspunkt.`
+      ? `Vi har holdt av ${dato}, og kommer tilbake til deg med tidspunkt.`
       : `Foreløpig tid er ${dato} ${tid}. Vi gir beskjed hvis tiden må endres.`;
     selger = {
       sms: `${hei} ${hva} ${nar} Hilsen Fotostallen`,
-      emne: `Fotografering av boligen – ${dato}`,
+      emne: `Forespørsel om fotografering av boligen – ${dato}`,
       epost: [hei, "", hva, nar, "", "Har du spørsmål, svar på denne e-posten eller skriv til kontakt@fotostallen.no.", "", "Hilsen Fotostallen"].join("\n"),
       sendSms: q.selgerBekreftelse === "sms" || q.selgerBekreftelse === "begge",
       sendEpost: q.selgerBekreftelse === "epost" || q.selgerBekreftelse === "begge",
