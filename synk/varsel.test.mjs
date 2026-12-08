@@ -58,10 +58,18 @@ test("innsender får bekreftelse; skal selger kontaktes, står det i meldingen",
   assert.strictEqual(b.selger, null, "ingen bekreftelse til selger valgt");
 });
 
+test("meldingene sier hvem kunden kontakter for å endre eller utsette", () => {
+  const med = lagBekreftelser({ ...q, selgerBekreftelse: "begge", selgerNavn: "Ola Hansen" }, "FS-1", 90, { navn: "Kevin Fauske", mobil: "+4791234567" });
+  const linje = "For å endre eller utsette, ta kontakt med Kevin Fauske på 912 34 567.";
+  for (const tekst of [med.innsender.sms, med.innsender.epost, med.selger.sms, med.selger.epost]) assert.ok(tekst.includes(linje), tekst);
+  const uten = lagBekreftelser(q, "FS-1", 90, { navn: "Bjørn Wad", mobil: "" }).innsender.sms;
+  assert.ok(uten.includes("For å endre eller utsette, skriv til kontakt@fotostallen.no."));
+});
+
 test("selger: dato og «kommer tilbake med tidspunkt» når tiden skal avtales, ellers tidspunktet", () => {
   const base = { ...q, selgerNavn: "Ola Hansen", selgerTlf: "91234567", selgerEpost: "ola@example.com" };
   const avtales = lagBekreftelser({ ...base, selgerKontakt: true, selgerBekreftelse: "sms" }, "FS-1", 90).selger;
-  assert.strictEqual(avtales.sms, "Hei Ola! Kari Nordmann har sendt en forespørsel om fotografering av boligen i Torggata 1, 0181 Oslo til Fotostallen. Vi har holdt av tirsdag 20. oktober, og kommer tilbake til deg med tidspunkt. Hilsen Fotostallen");
+  assert.strictEqual(avtales.sms, "Hei Ola! Kari Nordmann har sendt en forespørsel om fotografering av boligen i Torggata 1, 0181 Oslo til Fotostallen. Vi har holdt av tirsdag 20. oktober, og kommer tilbake til deg med tidspunkt. For å endre eller utsette, skriv til kontakt@fotostallen.no. Hilsen Fotostallen");
   assert.deepStrictEqual([avtales.sendSms, avtales.sendEpost], [true, false]);
   const fast = lagBekreftelser({ ...base, selgerKontakt: false, selgerBekreftelse: "begge" }, "FS-1", 90).selger;
   assert.ok(fast.sms.includes("Foreløpig tid er tirsdag 20. oktober kl. 09:30–11:00. Vi gir beskjed hvis tiden må endres."));

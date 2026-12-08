@@ -72,8 +72,9 @@ async function varsle(q, pid) {
 }
 
 // Bekreftelser til den som bestilte og eventuelt selger. Feil logges, men stopper ikke synken.
-async function bekreft(q) {
-  const ref = bookingRef(q.id), b = lagBekreftelser(q, ref, CONFIG.DURATION_MIN), sendt = [];
+async function bekreft(q, pid) {
+  const fotograf = { navn: CONFIG.PHOTOGRAPHERS[pid], mobil: (kontakter[pid] || {}).mobil };
+  const ref = bookingRef(q.id), b = lagBekreftelser(q, ref, CONFIG.DURATION_MIN, fotograf), sendt = [];
   const prov = async (hva, fn) => { try { await fn(); sendt.push(hva); } catch (err) { log(`${hva} feilet (${ref}): ${err.message}`); } };
   if (q.telefon) await prov("SMS til innsender", () => sendSms(q.telefon, b.innsender.sms));
   if (q.epost && sendEpost) await prov("e-post til innsender", () => sendEpost({ til: q.epost, emne: b.innsender.emne, tekst: b.innsender.epost }));
@@ -161,7 +162,7 @@ if (!DRY) {
     if (res.ok || res.status === 412) {
       done.push(q.id);
       // Varsle bare når avtalen faktisk ble lagt inn nå (412 = allerede lagt inn og varslet tidligere).
-      if (res.ok && VARSEL) { await varsle(q, target); await bekreft(q); }
+      if (res.ok && VARSEL) { await varsle(q, target); await bekreft(q, target); }
       const s = slotStart(ymd(q.date), q.time);
       (busy[target] = busy[target] || []).push({ start: s, end: s + (q.duration || CONFIG.DURATION_MIN) * 60e3 });
       log(`Booking ${q.date} kl. ${q.time} lagt i «${cals[target].displayName}».`);

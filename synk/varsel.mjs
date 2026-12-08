@@ -77,8 +77,10 @@ export function lagTekster(q, who, ref, durationMin) {
  * Bekreftelser til den som bestilte (alltid SMS og e-post) og til selger (kanal etter valget i skjemaet).
  * Skal vi avtale tid med selger, får selger beskjed om at datoen er satt av og at vi kommer tilbake med
  * tidspunkt; ellers står tidspunktet i meldingen.
+ * fotograf = { navn, mobil } for den som har fått forespørselen: kunden kan ikke alltid svare på SMS-en,
+ * så meldingen sier hvem de skal ringe eller skrive til for å endre eller utsette.
  */
-export function lagBekreftelser(q, ref, durationMin) {
+export function lagBekreftelser(q, ref, durationMin, fotograf = {}) {
   const d = new Date(q.date + "T12:00");
   const dato = `${WEEKDAYS[d.getDay()]} ${d.getDate()}. ${MONTHS[d.getMonth()]}`;
   const tid = q.duration === 540 ? "hele dagen (08:00–17:00)" : `kl. ${q.time}–${endTime(q.time, q.duration || durationMin)}`;
@@ -90,8 +92,13 @@ export function lagBekreftelser(q, ref, durationMin) {
     ? "Vi tar kontakt med selger i løpet av dagen for å avtale tidspunkt."
     : "Tidspunktet er ikke endelig. Vi bekrefter det, og gir beskjed hvis noe uforutsett gjør at det må endres.";
 
+  const mobil = String(fotograf.mobil || "").replace(/\D/g, "").replace(/^(?:00)?47(?=\d{8}$)/, "").replace(/^(\d{3})(\d{2})(\d{3})$/, "$1 $2 $3");
+  const endre = fotograf.navn && mobil
+    ? `For å endre eller utsette, ta kontakt med ${fotograf.navn} på ${mobil}.`
+    : "For å endre eller utsette, skriv til kontakt@fotostallen.no.";
+
   const innsender = {
-    sms: `Takk! Forespørselen om fotografering i ${q.address} er registrert (ref. ${ref}). Ønsket tid: ${dato} ${tid}. ${neste} Hilsen Fotostallen`,
+    sms: `Takk! Forespørselen om fotografering i ${q.address} er registrert (ref. ${ref}). Ønsket tid: ${dato} ${tid}. ${neste} ${endre} Hilsen Fotostallen`,
     emne: `Forespørsel registrert – ${q.address}`,
     epost: [
       `Hei ${fornavn(q.navn)},`,
@@ -107,6 +114,7 @@ export function lagBekreftelser(q, ref, durationMin) {
       `Referanse: ${ref}`,
       "",
       "Tidspunktet er en forespørsel og ikke endelig. Vi bekrefter det, og gir beskjed hvis noe uforutsett gjør at vi må foreslå en annen tid.",
+      endre,
       "",
       "Hilsen Fotostallen",
       "kontakt@fotostallen.no",
@@ -121,9 +129,9 @@ export function lagBekreftelser(q, ref, durationMin) {
       ? `Vi har holdt av ${dato}, og kommer tilbake til deg med tidspunkt.`
       : `Foreløpig tid er ${dato} ${tid}. Vi gir beskjed hvis tiden må endres.`;
     selger = {
-      sms: `${hei} ${hva} ${nar} Hilsen Fotostallen`,
+      sms: `${hei} ${hva} ${nar} ${endre} Hilsen Fotostallen`,
       emne: `Forespørsel om fotografering av boligen – ${dato}`,
-      epost: [hei, "", hva, nar, "", "Har du spørsmål, svar på denne e-posten eller skriv til kontakt@fotostallen.no.", "", "Hilsen Fotostallen"].join("\n"),
+      epost: [hei, "", hva, nar, endre, "", "Har du spørsmål, svar på denne e-posten eller skriv til kontakt@fotostallen.no.", "", "Hilsen Fotostallen"].join("\n"),
       sendSms: q.selgerBekreftelse === "sms" || q.selgerBekreftelse === "begge",
       sendEpost: q.selgerBekreftelse === "epost" || q.selgerBekreftelse === "begge",
     };
