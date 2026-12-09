@@ -609,12 +609,32 @@
   details.tillegg { margin-top: 0; border-top: 1px solid var(--svart); border-bottom: 1px solid var(--line); }
   details.tillegg summary { align-items: center; gap: 16px; padding: 16px 10px; font-size: 14px; font-weight: 700; }
   details.tillegg summary .o { font-weight: 400; color: var(--gra); }
+  details.tillegg summary > span:first-child { white-space: nowrap; }
+  details.tillegg summary .n { text-align: right; }
   details.tillegg summary .n { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--gra); }
   details.tillegg summary:hover { background: #fff5f6; }
   details.tillegg summary:focus-visible { outline: 2px solid var(--rod); outline-offset: -2px; }
   details.tillegg summary::after { color: var(--rod); }
   details.tillegg .addons { border-bottom: 0; }
   .ph.req .st { color: var(--rod); }
+  /* Solforhold i utvidbar liste */
+  details.solmore { margin: 0 0 18px; }
+  details.solmore .sunplan { margin: 0; padding: 4px 10px 18px; }
+  details.solmore .sunplan h3 { display: none; }
+  /* Kalenderen: værikon nederst i ruten, rød firkant på helgedager */
+  .day { position: relative; }
+  .day .dwx { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); line-height: 0; }
+  .day.wx-on { padding-bottom: 11px; }
+  .day .hm, .cal-legend .hm { display: inline-block; width: 7px; height: 7px; background: var(--rod); }
+  .day .hm { position: absolute; top: 4px; right: 4px; }
+  .day.sel .hm { background: #fff; }
+  .day .ic.sun, .slot-legend .ic.sun { color: #c97a12; }
+  .day .ic.wet { color: #2f6f9f; }
+  .day .ic.snow, .time .ic.snow, .slot-legend .ic.snow { color: #4a8fb8; }
+  .day .ic.fog, .time .ic.fog, .slot-legend .ic.fog { color: var(--gra); }
+  .day.sel .ic { color: #fff; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; font-size: 12px; color: var(--gra); }
+  .cal-legend span { display: inline-flex; align-items: center; gap: 7px; }
   .stamp { right: 0; top: 20px; font-size: 12px; }
   .stamp b { font-size: 15px; font-weight: 700; }
   .stamp span { font-weight: 400; letter-spacing: .04em; color: var(--gra); }
@@ -895,7 +915,10 @@
                 </div>
               </div>
             </div>
-            <div class="card sunplan" id="sunPlan" hidden></div>
+            <details class="more last tillegg solmore" id="sunMore" hidden>
+              <summary><span>Solforhold</span><span class="n" id="sunSum"></span></summary>
+              <div class="card sunplan" id="sunPlan" hidden></div>
+            </details>
             <p class="notice" id="availNotice" hidden></p>
             <div class="card cal" id="calCard">
               <div class="cal-info">
@@ -924,6 +947,7 @@
               <div class="cal-dots">
                 <div class="wk" id="calWk"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div>
                 <div class="days" id="calDays" role="grid" aria-label="Velg dato"></div>
+                <p class="cal-legend"><span><i class="hm" aria-hidden="true"></i>+ helgetillegg</span><span>Værvarsel fra Yr, så langt det rekker</span></p>
               </div>
             </div>
           </div>
@@ -1095,7 +1119,8 @@ const ENTRY = {
 const DURATION_MIN = 90;
 const DAY_SLOTS = ["08:00", "09:30", "11:00", "12:30", "14:00", "15:30"];
 const EVENING = { LAT: 59.91, LON: 10.75 }; // kveldsluken starter ved solnedgang (rundet opp til kvarter)
-const WORKDAYS = [1, 2, 3, 4, 5];
+const WORKDAYS = [0, 1, 2, 3, 4, 5, 6];   // helg kan bestilles, mot helgetillegg
+const isWeekend = date => !!date && [0, 6].includes(new Date(date + "T12:00").getDay());
 const MIN_LEAD_HOURS = 3;
 const AUTO_ASSIGN_EXCLUDE = ["glenn"]; // Glenn bor i Ålesund: kan velges, men tildeles ikke automatisk
 const STALE_MIN = 30; // eldre kalenderdata enn dette regnes som ubekreftet
@@ -1414,11 +1439,14 @@ function drawDays(ready, build = false) {
     const date = new Date(y, m, d), key = iso(date);
     const past = date < today;
     const full = ready && !past && !freeRelevant(state.photographer, key).length;
-    const cls = ["day", past && "past", full && "full", key === iso(today) && "today", key === state.date && "sel"].filter(Boolean).join(" ");
-    html += `<button type="button" class="${cls}" data-date="${key}" aria-label="${d}. ${MONTHS[m]}${full ? ", ingen ledige tider" : ""}"${past || full ? " disabled" : ""}>${d}</button>`;
+    const helg = isWeekend(key) && !past && !full;
+    const cls = ["day", past && "past", full && "full", helg && "helg", key === iso(today) && "today", key === state.date && "sel"].filter(Boolean).join(" ");
+    const lbl = `${d}. ${MONTHS[m]}${helg ? ", helgetillegg" : ""}${full ? ", ingen ledige tider" : ""}`;
+    html += `<button type="button" class="${cls}" data-date="${key}" data-label="${lbl}" aria-label="${lbl}"${past || full ? " disabled" : ""}>${d}${helg ? '<i class="hm" aria-hidden="true"></i>' : ""}<i class="dwx" aria-hidden="true"></i></button>`;
   }
   for (let i = total; i < Math.ceil(total / 7) * 7; i++) html += '<span class="day blank"></span>';
   $("#calDays").innerHTML = html;
+  paintDayWx();
   // Oppbygging: prikkene spretter inn i en bølge fra øvre venstre hjørne.
   $$("#calDays .day").forEach((el, i) => el.style.setProperty("--i", (i % 7) + Math.floor(i / 7) * 2));
   $$("#calWk span").forEach((el, i) => el.style.setProperty("--i", i));
@@ -1435,7 +1463,7 @@ function drawDays(ready, build = false) {
 function renderDateInfo() {
   const { date, time } = state;
   if (!date) {
-    $("#sunPlan").hidden = true;
+    $("#sunPlan").hidden = true; $("#sunMore").hidden = true;
     $("#calDay").textContent = "00"; $("#calDay").classList.add("none");
     $("#calMon").textContent = MONTHS[view.getMonth()]; $("#calYr").textContent = view.getFullYear(); $("#calWd").textContent = "";
     $("#calHint").textContent = "Velg dato, så kommer tidene. Overstrekte dager er ikke ledige.";
@@ -1445,7 +1473,7 @@ function renderDateInfo() {
   $("#calDay").textContent = pad(d.getDate()); $("#calDay").classList.remove("none");
   $("#calMon").textContent = MONTHS[d.getMonth()]; $("#calYr").textContent = d.getFullYear();
   $("#calWd").textContent = time ? `${time}–${endKey(time)}` : WEEKDAYS[d.getDay()].slice(0, 3).replace(/^./, c => c.toUpperCase());
-  $("#calHint").textContent = time ? "" : "Velg tidspunkt.";
+  $("#calHint").textContent = (isWeekend(date) ? "Helg: helgetillegg kommer i tillegg. " : "") + (time ? "" : "Velg tidspunkt.");
   renderWeather();
   renderSunPlan();
 }
@@ -1461,7 +1489,7 @@ function loadForecast(g) {
   const key = placeKey(g);
   if (!forecastLoad[key]) forecastLoad[key] = fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${g.lat.toFixed(2)}&lon=${g.lon.toFixed(2)}`)
     .then(r => r.ok ? r.json() : null).then(j => j ? j.properties.timeseries : null).catch(() => null)
-    .then(ts => { forecastData[key] = ts; return ts; });
+    .then(ts => { forecastData[key] = ts; if (placeKey(geo || OSLO) === key) paintDayWx(); return ts; });
   return forecastLoad[key];
 }
 const osloLocal = t => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(t));
@@ -1786,9 +1814,11 @@ function sunScene(date, g, day, m) {
 }
 function renderSunPlan() {
   const box = $("#sunPlan"), { date } = state;
+  $("#sunMore").hidden = !date;
   if (!date) { box.hidden = true; return; }
   box.hidden = false;
   const g = geo || OSLO, day = sunDay(date, g);
+  $("#sunSum").textContent = day.rise !== null ? `Sol ${hhmm(day.rise)}–${hhmm(day.set)}` : "Ingen sol denne dagen";
   const sk = `${date}|${state.time}|${state.orient}|${state.main}`;
   // ny dato, tid eller type: glidebryteren hopper til starttiden for valgt tid (ellers solnedgang ved
   // kveldsfotografering og midt på dagen ellers), og solen glir dit
@@ -1847,7 +1877,7 @@ function slotCondition(date, k) {
     const mid = keyMin(k) + 45;
     if (pts.length) info = wxInfo(pts.reduce((a, b) => Math.abs(minutes(b.t) - mid) < Math.abs(minutes(a.t) - mid) ? b : a).symbol);
   }
-  if (info && /rain|snow|drizzle|lightning/.test(info.icon)) return { icon: info.icon, cls: "wet", label: info.label.toLowerCase() };
+  if (info && /rain|snow|drizzle|lightning|fog/.test(info.icon)) return { icon: info.icon, cls: wxCls(info), label: info.label.toLowerCase() };
   if (state.orient) {
     const sun = slotSun(date, k) >= .5;
     if (sun && (!info || info.sunny)) return { icon: "sun", cls: "sun", label: "sol på balkongen" };
@@ -1857,6 +1887,24 @@ function slotCondition(date, k) {
   return info ? { icon: info.icon, cls: info.sunny ? "sun" : "", label: info.label.toLowerCase() } : null;
 }
 
+// Værikon på hver dag i kalenderen så langt varselet rekker (ca. 9 dager): været midt på dagen.
+const wxCls = info => /snow/.test(info.icon) ? "snow" : info.icon === "cloud-fog" ? "fog" : /rain|drizzle|lightning/.test(info.icon) ? "wet" : info.sunny ? "sun" : "";
+function dayWx(date) {
+  const ts = forecastData[placeKey(geo || OSLO)];
+  if (!ts) return null;
+  const pts = summarizeDay(ts, date).points.filter(p => p.symbol);
+  if (!pts.length) return null;
+  return wxInfo(pts.reduce((a, b) => Math.abs(minutes(b.t) - 720) < Math.abs(minutes(a.t) - 720) ? b : a).symbol.replace(/_night$/, "_day"));
+}
+function paintDayWx() {
+  $$("#calDays .day[data-date]").forEach(el => {
+    const info = el.classList.contains("past") ? null : dayWx(el.dataset.date), i = $(".dwx", el);
+    i.innerHTML = info ? lucide(info.icon, 13, wxCls(info)) : "";
+    el.classList.toggle("wx-on", !!info);
+    el.setAttribute("aria-label", el.dataset.label + (info ? `, ${info.label.toLowerCase()}` : ""));
+    el.title = info ? info.label : "";
+  });
+}
 loadForecast(OSLO);   // med en gang siden lastes, så værvarselet er klart når kunden velger dato
 
 let lastTimesDate = null;
@@ -1883,7 +1931,7 @@ function renderTimes() {
       : `Varighet ${durationText()}.`;
     $("#timeHint").textContent += " Tiden du velger er en forespørsel, ikke endelig.";
     $("#slotLegend").innerHTML = state.orient
-      ? `<span>${lucide("sun", 14, "sun")}Sol på balkongen</span><span>${lucide("eclipse", 14, "shade")}Skygge</span><span>${lucide("cloud-rain", 14, "wet")}Regn</span>`
+      ? `<span>${lucide("sun", 14, "sun")}Sol på balkongen</span><span>${lucide("eclipse", 14, "shade")}Skygge</span><span>${lucide("cloud-rain", 14, "wet")}Regn</span><span>${lucide("cloud-snow", 14, "snow")}Snø</span><span>${lucide("cloud-fog", 14, "fog")}Tåke</span>`
       : `<span>Velg retning på balkongen for å se sol og skygge.</span>`;
   }
   renderPhotographers();
@@ -2031,6 +2079,7 @@ function summaryRows() {
     ["Adresse", addr.value.trim()],
     ["Ønsket tid", tid],
     ["Varighet", durationText()],
+    ...(isWeekend(state.date) ? [["Helg", "+ helgetillegg"]] : []),
     ["Fotograf", p],
     ...selgerRows(),
   ];
@@ -2332,6 +2381,7 @@ form.addEventListener("submit", async e => {
     addons.some(a => a.id === "some") ? "Ønsker SoMe-video (vertikal, 15–30 sek)." : "",
     state.main === "hytte" ? "Hyttefotografering: heldagsoppdrag 08:00–17:00." : "",
     dur === STOR_BOLIG ? "Over 150 kvm: satt av ca. 2 timer." : "",
+    isWeekend(state.date) ? "Helg: helgetillegg." : "",
     buf ? "Utenfor Oslo: ca. 40 min reisevei før og etter." : "",
     state.orient ? `Balkong/uteplass/hage mot ${ORIENT_NAME[state.orient]}${slotSun(state.date, state.time) >= .5 ? " (sol der på valgt tid)" : ""}.` : "",
     v("f_mer"),

@@ -26,7 +26,7 @@ const CONFIG = {
   // Starttider på dagtid. Kveldsfoto får i tillegg én luke per dag som starter ved solnedgang.
   DAY_SLOTS: ["08:00", "09:30", "11:00", "12:30", "14:00", "15:30"],
   EVENING: { LAT: 59.91, LON: 10.75 },
-  WORKDAYS: [1, 2, 3, 4, 5], // 0 = søndag
+  WORKDAYS: [0, 1, 2, 3, 4, 5, 6], // 0 = søndag. Helg kan bestilles (mot helgetillegg)
   MIN_LEAD_HOURS: 3,
   MAX_RANGE_DAYS: 62,
   SYNC_DAYS: 120,

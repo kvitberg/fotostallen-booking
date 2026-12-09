@@ -148,7 +148,7 @@ test("månedlig siste fredag (BYDAY=-1FR)", () => {
 test("helg, dagens passerte luker og første ledige", () => {
   const empty = slotsFor(ics(""), "2026-10-16", "2026-10-19");
   assert.deepStrictEqual(empty["2026-10-16"], [eve("2026-10-16")], "fredag 14:00 + 3 t: bare kveldsluken igjen");
-  assert.strictEqual(empty["2026-10-17"], undefined, "lørdag");
+  assert.deepStrictEqual(empty["2026-10-17"], all("2026-10-17"), "lørdag kan bestilles (helgetillegg)");
   assert.deepStrictEqual(empty["2026-10-19"], all("2026-10-19"));
   const allDay = [{ start: oslo("2026-10-19", 7), end: oslo("2026-10-19", 22) }];
   const store = storeFrom({ glenn: allDay, lars: [], kevin: allDay, scott: allDay, kristine: allDay, henrik: allDay, forste: [] });
@@ -204,7 +204,7 @@ test("bookingfilen til iCloud kan leses tilbake og merkes med fotograf", () => {
   assert.strictEqual(ev.uid, "abc-123@booking.fotostallen.no");
   assert.deepStrictEqual(busyFromIcs(text, FROM, TO), [{ start: oslo("2026-10-26", 8), end: oslo("2026-10-26", 9, 30) }], "riktig tid og varighet etter sommertid");
   const flat = text.replace(/\r\n /g, "");
-  assert.ok(flat.includes("SUMMARY:Nettbooking fotografering – Kari Nordmann – Torggata 1\\, 0181 Oslo\\; 3. etg"), "tittel med escaping");
+  assert.ok(flat.includes("SUMMARY:Forespørsel om nettbooking – Kari Nordmann – Torggata 1\\, 0181 Oslo\\; 3. etg"), "tittel med escaping");
   assert.ok(flat.includes("Megler: Kari Nordmann") && flat.includes("Oppdragsnr.: 1234") && flat.includes("Faktura til: Krogsveen AS"), "kundefelt i beskrivelsen");
   assert.ok(flat.includes("Tjenester: Dagfotografering\\, hel bolig + drone"), "tjenester i beskrivelsen");
   assert.ok(!/STATUS:TENTATIVE|FORELØPIG/.test(flat), "vanlig avtale, ikke foreløpig");
@@ -263,7 +263,7 @@ test("kalendernotatet tar med selger, nøkkel og usikker kvm", () => {
     faktura: "Kari", address: "Gata 1", kvm: "", kvmUsikker: true, nokkel: true, etasje: "3", leilighet: "H0301",
     selgerKontakt: true, selgerNavn: "Ola", selgerTlf: "91234567", selgerEpost: "", selgerBekreftelse: "sms" };
   const text = bookingIcs(q, NOW, "scott").replace(/\r\n /g, "").replace(/\\n/g, "\n").replace(/\\,/g, ",");
-  for (const s of ["Størrelse: usikker", "Nøkkeloppdrag, etasje 3, leil. H0301", "Kontakt selger for å avtale tidspunkt.", "Selger: Ola, 91234567", "Bekreftelse til selger: SMS"])
+  for (const s of ["Størrelse: usikker", "Nøkkeloppdrag, etasje 3, leil. H0301", "Kontakt selger for å avtale tidspunkt.", "Selger: Ola, 91234567", "Beskjed til selger: SMS"])
     assert.ok(text.includes(s), s);
 });
 
