@@ -961,7 +961,7 @@
             <p class="q" id="qBekreft">Skal selger få beskjed om forespørselen?</p>
             <div class="chips" role="radiogroup" aria-labelledby="qBekreft">
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="ingen" checked><span>Nei</span></label>
-              <label class="chip"><input type="radio" name="selgerBekreftelse" value="sms"><span>SMS</span></label>
+              <label class="chip"><input type="radio" name="selgerBekreftelse" value="sms"><span>SMS (Beta)</span></label>
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="epost"><span>E-post</span></label>
               <label class="chip"><input type="radio" name="selgerBekreftelse" value="begge"><span>Begge</span></label>
             </div>
@@ -1639,7 +1639,7 @@ function sunDay(date, g) {
   let rise = null, set = null, noon = 0, maxEl = -90;
   for (let m = 0; m < 1440; m += 2) {
     const p = sunPos(new Date(`${date}T${hhmm(m)}`).getTime(), g.lat, g.lon);
-    if (p.el > 0) { if (rise === null) rise = m; set = m; }
+    if (p.el > -0.833) { if (rise === null) rise = m; set = m; }   // samme grense som solnedgangen i kveldsluken
     if (p.el > maxEl) { maxEl = p.el; noon = m; }
   }
   return { rise, set, noon, maxEl };
@@ -1758,11 +1758,12 @@ function renderSunPlan() {
   if (!date) { box.hidden = true; return; }
   box.hidden = false;
   const g = geo || OSLO, day = sunDay(date, g);
-  const sk = `${date}|${state.time}|${state.orient}`;
-  // ny dato eller tid: glidebryteren hopper til starttiden for valgt tid (ellers midt på dagen), og solen glir dit
+  const sk = `${date}|${state.time}|${state.orient}|${state.main}`;
+  // ny dato, tid eller type: glidebryteren hopper til starttiden for valgt tid (ellers solnedgang ved
+  // kveldsfotografering og midt på dagen ellers), og solen glir dit
   let glideFrom = null;
   if (!sunScrub || sunScrub.key !== sk) {
-    const target = state.time ? keyMin(state.time) : day.noon;
+    const target = state.time ? keyMin(state.time) : state.main === "kveld" && day.set !== null ? day.set : day.noon;
     if (sunScrub && sunScrub.key.split("|")[0] === date) glideFrom = sunScrub.m;
     sunScrub = { key: sk, m: target, anim: (sunScrub?.anim || 0) + 1 };
   }
@@ -2006,7 +2007,7 @@ function durationText() {
 function selgerRows() {
   const k = radioVal("selgerKontakt"), bek = selgerBek(), rows = [];
   if (k) rows.push(["Selger", (k === "ja" ? "Vi avtaler tid med selger" : "Kontaktes ikke")
-    + (bek !== "ingen" ? `, beskjed på ${{ sms: "SMS", epost: "e-post", begge: "SMS og e-post" }[bek]}` : "")]);
+    + (bek !== "ingen" ? `, beskjed på ${{ sms: "SMS (Beta)", epost: "e-post", begge: "SMS (Beta) og e-post" }[bek]}` : "")]);
   if (state.orient) rows.push(["Retning", `Mot ${ORIENT_NAME[state.orient]}`]);
   if ($("#f_nokkel").checked) rows.push(["Nøkkel", ["Nøkkeloppdrag", $("#f_etasje").value.trim() && `etasje ${$("#f_etasje").value.trim()}`, $("#f_leil").value.trim() && `leil. ${$("#f_leil").value.trim()}`].filter(Boolean).join(", ")]);
   return rows;
