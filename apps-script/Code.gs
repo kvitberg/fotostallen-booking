@@ -364,7 +364,7 @@ function bookingIcs(q, nowMs, assigned) {
 
 function bookingTitle(q) {
   const safe = t => String(t || "").replace(/[:\[\]]/g, " ").replace(/\b(faktura\w*|utsatt)\b/gi, " ").replace(/\s+/g, " ").trim();
-  return ["Forespørsel om nettbooking", safe(q.navn), safe(q.address)].filter(Boolean).join(" – ");
+  return ["Forespørsel om nettbooking av fotografering", safe(q.navn), safe(q.address)].filter(Boolean).join(" – ");
 }
 
 /** Brukes av synkjobben når en booking står som «første ledige»: første ledige fotograf som kan tildeles automatisk. */

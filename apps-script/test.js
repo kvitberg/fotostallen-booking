@@ -204,7 +204,7 @@ test("bookingfilen til iCloud kan leses tilbake og merkes med fotograf", () => {
   assert.strictEqual(ev.uid, "abc-123@booking.fotostallen.no");
   assert.deepStrictEqual(busyFromIcs(text, FROM, TO), [{ start: oslo("2026-10-26", 8), end: oslo("2026-10-26", 9, 30) }], "riktig tid og varighet etter sommertid");
   const flat = text.replace(/\r\n /g, "");
-  assert.ok(flat.includes("SUMMARY:Forespørsel om nettbooking – Kari Nordmann – Torggata 1\\, 0181 Oslo\\; 3. etg"), "tittel med escaping");
+  assert.ok(flat.includes("SUMMARY:Forespørsel om nettbooking av fotografering – Kari Nordmann – Torggata 1\\, 0181 Oslo\\; 3. etg"), "tittel med escaping");
   assert.ok(flat.includes("Megler: Kari Nordmann") && flat.includes("Oppdragsnr.: 1234") && flat.includes("Faktura til: Krogsveen AS"), "kundefelt i beskrivelsen");
   assert.ok(flat.includes("Tjenester: Dagfotografering\\, hel bolig + drone"), "tjenester i beskrivelsen");
   assert.ok(!/STATUS:TENTATIVE|FORELØPIG/.test(flat), "vanlig avtale, ikke foreløpig");
