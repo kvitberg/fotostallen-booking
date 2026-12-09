@@ -592,7 +592,29 @@
   .head { margin: 0 0 clamp(30px, 6vh, 64px); padding: 0; overflow: visible; }
   .head-panel { width: 100%; min-height: 0; gap: clamp(44px, 12vh, 120px); padding: 20px 0 0; background: none; box-shadow: none; }
   .brand { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 400; letter-spacing: .04em; color: var(--gra); }
-  .brand img { width: 34px; height: 34px; }
+  .brand img { width: 34px; height: 34px; transition: transform .5s var(--ease); }
+  a.brand { text-decoration: none; }
+  a.brand:hover img { transform: rotate(-8deg) scale(1.06); }
+  a.brand:hover { color: var(--rod); }
+  a.brand:focus-visible { outline: 2px solid var(--rod); outline-offset: 6px; }
+  /* Adressen er det viktigste feltet i steg 2: stor, med størrelsen ved siden av */
+  .sted { display: grid; grid-template-columns: minmax(0, 1fr) 190px; column-gap: 28px; align-items: start; }
+  .sted > .field { margin-top: 0; padding-top: 0; }
+  .field.adr label, .field.kvm > label:first-child { font-size: 13px; font-weight: 700; color: var(--svart); }
+  .field.adr input { font-size: clamp(20px, 2.6vw, 28px); font-weight: 700; letter-spacing: -.03em; padding: 12px 0 14px; border-bottom-width: 2px; }
+  .field.adr input::placeholder { font-weight: 400; }
+  .field.kvm input { font-size: clamp(20px, 2.6vw, 28px); font-weight: 700; letter-spacing: -.03em; padding: 12px 0 14px; border-bottom-width: 2px; }
+  @media (max-width: 640px) { .sted { grid-template-columns: 1fr; row-gap: 18px; } }
+  /* Tillegg i utvidbar liste */
+  details.tillegg { margin-top: 0; border-top: 1px solid var(--svart); border-bottom: 1px solid var(--line); }
+  details.tillegg summary { align-items: center; gap: 16px; padding: 16px 10px; font-size: 14px; font-weight: 700; }
+  details.tillegg summary .o { font-weight: 400; color: var(--gra); }
+  details.tillegg summary .n { margin-left: auto; font-size: 12px; font-weight: 400; color: var(--gra); }
+  details.tillegg summary:hover { background: #fff5f6; }
+  details.tillegg summary:focus-visible { outline: 2px solid var(--rod); outline-offset: -2px; }
+  details.tillegg summary::after { color: var(--rod); }
+  details.tillegg .addons { border-bottom: 0; }
+  .ph.req .st { color: var(--rod); }
   .stamp { right: 0; top: 20px; font-size: 12px; }
   .stamp b { font-size: 15px; font-weight: 700; }
   .stamp span { font-weight: 400; letter-spacing: .04em; color: var(--gra); }
@@ -785,7 +807,7 @@
     <div class="stamp" aria-hidden="true"><b id="stampYear"></b><span id="stampMonth"></span></div>
     <div class="head-panel">
     <div class="head-top">
-      <span class="brand">Fotostallen</span>
+      <a class="brand" href="https://fotostallen.no/" target="_top" aria-label="Fotostallen, tilbake til hovedsiden">Fotostallen</a>
       <ol class="stepper" id="stepper" aria-label="Steg i bestillingen">
       <li data-step="1"><span class="n">1</span><span class="lbl">Tjenester</span></li>
       <li data-step="2"><span class="n">2</span><span class="lbl">Tid og sted</span></li>
@@ -816,8 +838,10 @@
             <div class="chips" id="scopeOpts"></div>
           </div>
           <div class="group">
-            <div class="glabel">Tillegg <span>(valgfritt)</span></div>
-            <div class="addons" id="addonOpts"></div>
+            <details class="more last tillegg" id="addonMore">
+              <summary><span>Tillegg <span class="o">(valgfritt)</span></span><span class="n" id="addonCount"></span></summary>
+              <div class="addons" id="addonOpts"></div>
+            </details>
           </div>
           </div>
           <p class="err-msg" id="err1" hidden></p>
@@ -830,12 +854,17 @@
           <div class="stack">
             <div class="card">
               <div class="group">
-                <div class="field">
+                <div class="sted">
+                <div class="field adr">
                   <label for="f_adresse">Adresse for fotografering <span class="req" aria-hidden="true">*</span></label>
                   <input id="f_adresse" aria-required="true" autocomplete="off" placeholder="Gate og nummer, sted" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
                   <ul class="suggest" id="suggest" role="listbox" hidden></ul>
                   <p class="travel-note" id="travelNote" hidden></p>
                 </div>
+                <div class="field kvm"><label for="f_kvm">Størrelse (kvm) <span class="req" aria-hidden="true">*</span></label><input id="f_kvm" inputmode="numeric" aria-describedby="kvmHint">
+                  <label class="inline-check"><input type="checkbox" id="f_kvmUsikker"> Usikker på kvm</label></div>
+                </div>
+                <p class="hint" id="kvmHint">Over 150 kvm tar ca. 2 timer, og da viser vi bare tider der fotografen er ledig så lenge.</p>
                 <div class="orient">
                   <span class="lab" id="qOrient">Hvilken vei vender balkongen, uteplassen, hagen eller boligen? <span class="o">(valgfritt)</span></span>
                   <div class="chips compact" id="orientOpts" role="radiogroup" aria-labelledby="qOrient">
@@ -983,11 +1012,8 @@
           <section class="blk subgroup" id="blkDetaljer">
             <h3 class="blk-h">Detaljer om eiendommen</h3>
             <div class="grid2">
-              <div class="field"><label for="f_kvm">Størrelse (kvm) <span class="req" aria-hidden="true">*</span></label><input id="f_kvm" inputmode="numeric">
-                <label class="inline-check"><input type="checkbox" id="f_kvmUsikker"> Usikker på kvm</label></div>
               <div class="field"><label for="f_ankomst">Ankomst og etasje <span class="o">(valgfritt)</span></label><input id="f_ankomst" placeholder="Kode, etasje, heis"></div>
             </div>
-            <p class="hint">Over 150 kvm tar ca. 2 timer. Vi sjekker at fotografen er ledig så lenge før forespørselen sendes.</p>
           </section>
 
           <div class="field"><label for="f_mer">Kommentar <span class="o">(valgfritt)</span></label><textarea id="f_mer" placeholder="Spesielle ønsker, kontaktperson på stedet …"></textarea></div>
@@ -1079,7 +1105,7 @@ const IMG = "https://impro.usercontent.one/appid/oneComWsb/domain/fotostallen.no
 // og fotografen skrives i kommentaren). skills: "film" = kan ta video.
 // face = hvor ansiktet er i bildet (x/y i %) og hvor mye avataren zoomer inn.
 const PHOTOGRAPHERS = [
-  { id: "glenn", name: "Glenn Pettersen", role: "Interiør, bolig og video", formOption: "Glenn Pettersen", img: IMG + "Image%202%20(5).jpg", skills: ["film"] },
+  { id: "glenn", name: "Glenn Pettersen", role: "Interiør, bolig og video", onRequest: "Bor i Ålesund", formOption: "Glenn Pettersen", img: IMG + "Image%202%20(5).jpg", skills: ["film"] },
   { id: "lars", name: "Lars Petter Skillestad", role: "Interiør, bolig og video", formOption: "Lars-Petter Skillestad", img: IMG + "Image%202%20(8).jpg", skills: ["film"] },
   { id: "kevin", name: "Kevin Fauske", role: "Interiør, bolig og video", formOption: "Kevin Fauske", img: IMG + "Kevin,%20Kristine%20Elvemo_2.jpg", face: [61, 22, 2.6], skills: [] },
   { id: "scott", name: "Scott Kvitberg", role: "Interiør, bolig og video", formOption: "Scott Kvitberg", img: IMG + "Image%202.jpg", skills: ["film"] },
@@ -1222,7 +1248,7 @@ $("#mainOpts").addEventListener("change", e => {
   // Typen bestemmer tidene (dag: faste luker, kveld: fra solnedgang, hytte: hele dagen).
   // Valgt tid beholdes bare hvis den fortsatt finnes og er ledig for den nye typen.
   if (state.time && !(state.date && freeRelevant(state.photographer, state.date).includes(state.time))) state.time = "";
-  renderScopes(); renderAddons(); hideErr(1);
+  renderScopes(); renderAddons(); addonCount(); hideErr(1);
   if (availCache[ymKey(view)]) drawDays(true);   // fulle dager kan endre seg, f.eks. hytte trenger hele dagen
   renderTimes(); update();
 });
@@ -1231,9 +1257,14 @@ $("#addonOpts").addEventListener("change", e => {
   e.target.checked ? state.addons.add(e.target.value) : state.addons.delete(e.target.value);
   const g = e.target.closest(".bundle");
   if (g) g.classList.toggle("on", !!g.querySelector("input:checked"));
-  update();
+  addonCount(); update();
 });
-renderAddons();
+// Tilleggene ligger i en liste som åpnes ved behov; overskriften viser hvor mange som er valgt.
+function addonCount() {
+  const n = state.addons.size;
+  $("#addonCount").textContent = n ? `${n} valgt` : "Video, drone, plantegning m.m.";
+}
+renderAddons(); addonCount();
 document.body.classList.add("icons-draw");
 setTimeout(() => document.body.classList.remove("icons-draw"), 2200);
 
@@ -1847,9 +1878,9 @@ function renderTimes() {
       return `<button type="button" class="time${k === state.time ? " sel" : ""}${state.main === "hytte" ? " wide" : ""}" style="--i:${i}" data-time="${k}"${ok ? "" : " disabled"} aria-label="Kl. ${k} til ${endKey(k)}${ok ? "" : ", opptatt"}${cond ? `, ${cond.label}` : ""}" title="${cond ? cond.label.replace(/^./, c => c.toUpperCase()) : ""}">${cond ? lucide(cond.icon, 16, cond.cls) : ""}${state.main === "hytte" ? "Hele dagen 08:00–17:00" : `${k}–${endKey(k)}`}</button>`;
     }).join("");
     $("#timeHint").textContent = state.main === "kveld"
-      ? `Solnedgang kl. ${sunsetLocal(date)}. Kveldsbildene starter ved solnedgang og varer ca. ${hours()} t.`
+      ? `Solnedgang kl. ${sunsetLocal(date)}. Kveldsbildene starter ved solnedgang og varer ${durationText()}.`
       : state.main === "hytte" ? "Heldagsoppdrag: fotografen er satt av hele arbeidsdagen."
-      : `Varighet ca. ${hours()} t.`;
+      : `Varighet ${durationText()}.`;
     $("#timeHint").textContent += " Tiden du velger er en forespørsel, ikke endelig.";
     $("#slotLegend").innerHTML = state.orient
       ? `<span>${lucide("sun", 14, "sun")}Sol på balkongen</span><span>${lucide("eclipse", 14, "shade")}Skygge</span><span>${lucide("cloud-rain", 14, "wet")}Regn</span>`
@@ -1874,8 +1905,8 @@ function renderPhotographers() {
   $("#phGrid").innerHTML = cards.map(p => {
     const busy = known && !p.any && !freeFor(p.id, date).includes(time);
     const sel = state.photographer === p.id;
-    const sub = p.any ? (sel && auto ? `Blir ${auto.name.split(" ")[0]}` : "Anbefalt") : busy ? "Opptatt" : sel ? "Valgt" : p.role;
-    return `<button type="button" class="ph${sel ? " sel" : ""}${busy ? " busy" : ""}" data-ph="${p.id}"${busy ? ' aria-disabled="true"' : ""} aria-pressed="${sel}">
+    const sub = p.any ? (sel && auto ? `Blir ${auto.name.split(" ")[0]}` : "Anbefalt") : busy ? "Opptatt" : p.onRequest ? `På forespørsel · ${p.onRequest}` : sel ? "Valgt" : p.role;
+    return `<button type="button" class="ph${sel ? " sel" : ""}${busy ? " busy" : ""}${p.onRequest ? " req" : ""}" data-ph="${p.id}"${busy ? ' aria-disabled="true"' : ""} aria-pressed="${sel}">
       <span class="photo${p.any ? " any" : ""}">${p.any ? bolt(40) : photoTile(p)}</span>
       <span class="nm">${esc(p.any ? p.name : p.name.split(" ")[0] + " " + p.name.split(" ").slice(1).join(" "))}</span>
       <span class="st">${esc(sub)}</span></button>`;
@@ -1883,6 +1914,8 @@ function renderPhotographers() {
   $("#phHint").textContent = !date || !time ? "Velg tid først, så ser du hvem som er ledig."
     : !confirmed(date) ? "Vi får ikke sjekket kalenderen nå. Vi bekrefter fotograf sammen med tidspunktet."
     : "Grå = opptatt på valgt tid. «Første ledige» fordeler oppdragene jevnt.";
+  const valgt = PHOTOGRAPHERS.find(p => p.id === state.photographer);
+  if (valgt && valgt.onRequest) $("#phHint").textContent = `${valgt.name.split(" ")[0]} ${valgt.onRequest.replace(/^./, c => c.toLowerCase())} og tar oppdrag her på forespørsel. Vi gir beskjed om han kan, ellers foreslår vi en annen fotograf.`;
 }
 
 $("#calDays").addEventListener("click", e => {
@@ -1911,6 +1944,12 @@ $("#timeOpts").addEventListener("click", e => {
     return;
   }
   addr.classList.remove("err");
+  if (!$("#f_kvmUsikker").checked && !(parseInt($("#f_kvm").value, 10) > 0)) {
+    showErr(2, "Skriv inn størrelsen på boligen, så går vi videre.");
+    $("#f_kvm").scrollIntoView({ behavior: "smooth", block: "center" });
+    $("#f_kvm").focus({ preventScroll: true });
+    return;
+  }
   $("#advanceMsg").hidden = false;
   advanceTimer = setTimeout(() => { if (state.step === 2 && state.time) goStep(3); }, 650);
 });
@@ -2082,7 +2121,7 @@ function updateFaktura() {
 }
 $("#booking").addEventListener("change", e => { if (e.target.name === "fakturaTil" || e.target.id === "f_ehf") updateFaktura(); });
 // Kvm avgjør varigheten (over 150 kvm: ca. 2 t), så sammendraget følger med.
-$("#f_kvm").addEventListener("input", () => update());
+$("#f_kvm").addEventListener("input", () => { if (state.date) renderTimes(); else update(); });
 
 /* ---------- Steg 4: selger, nøkkel og kvm ---------- */
 
@@ -2095,7 +2134,7 @@ function updateKontakt() {
   $("#f_kvm").disabled = $("#f_kvmUsikker").checked;
 }
 $("#booking").addEventListener("change", e => {
-  if (e.target.matches('[name="selgerKontakt"], [name="selgerBekreftelse"], #f_nokkel, #f_kvmUsikker')) { updateKontakt(); update(); }
+  if (e.target.matches('[name="selgerKontakt"], [name="selgerBekreftelse"], #f_nokkel, #f_kvmUsikker')) { updateKontakt(); if (e.target.id === "f_kvmUsikker" && state.date) renderTimes(); else update(); }
 });
 
 // Alt som mangler i et steg: melding, feltet som får fokus og stedet meldingen vises.
@@ -2108,6 +2147,7 @@ function problems(n) {
   }
   if (n === 2) {
     if (!addr.value.trim()) add("Skriv inn adressen for fotograferingen.", addr);
+    if (!$("#f_kvmUsikker").checked && !(parseInt(v("f_kvm"), 10) > 0)) add("Skriv inn boligens størrelse i kvm, eller kryss av for «Usikker på kvm».", $("#f_kvm"));
     if (!state.date) add("Velg en dato i kalenderen.", $("#calDays .day:not([disabled]):not(.blank)") || $("#calCard"), $("#calCard"));
     else if (!state.time) add(state.timeMsg || "Velg et tidspunkt.", $("#timeOpts .time:not([disabled])") || $("#timeOpts"), $("#timeOpts"));
   }
@@ -2126,7 +2166,6 @@ function problems(n) {
     if (digits(v("f_stlf")) < 8) add(v("f_stlf") ? "Selgers mobilnummer må ha minst 8 sifre." : "Skriv inn selgers mobilnummer.", $("#f_stlf"));
     if (!okMail(v("f_sepost"))) add(v("f_sepost") ? "Selgers e-postadresse ser ikke riktig ut." : "Skriv inn selgers e-postadresse.", $("#f_sepost"));
     if (kunde) megler();
-    if (!$("#f_kvmUsikker").checked && !(parseInt(v("f_kvm"), 10) > 0)) add("Skriv inn boligens størrelse i kvm, eller kryss av for «Usikker på kvm».", $("#f_kvm"));
     if (!$("#f_vilkar").checked) add("Les og godta vilkårene.", $("#f_vilkar"), $("#f_vilkar").closest(".accept"));
   }
   return out;
