@@ -617,6 +617,19 @@
   details.tillegg summary::after { color: var(--rod); }
   details.tillegg .addons { border-bottom: 0; }
   .ph.req .st { color: var(--rod); }
+  /* Sammenslåtte seksjoner: bare overskrift, oppsummering og «Endre» */
+  .sec-sum { display: none; }
+  .step.collapsed > :not(.sec-head) { display: none !important; }
+  .step.collapsed .sec-head { margin-bottom: 0; cursor: pointer; }
+  .step.collapsed .sec-head h2 { font-size: clamp(20px, 2.2vw, 26px); }
+  .step.collapsed .sec-head p { display: none; }
+  .step.collapsed .sec-sum { display: flex; align-items: baseline; justify-content: space-between; gap: 18px; width: 100%; margin-top: 8px; padding: 0 0 4px; background: none; border: 0; font: inherit; font-size: 13px; color: var(--gra); text-align: left; cursor: pointer; }
+  .sec-sum .txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sec-sum .e { flex: 0 0 auto; color: var(--rod); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .step.collapsed .sec-head:hover h2 { color: var(--rod); }
+  .sec-sum:focus-visible { outline: 2px solid var(--rod); outline-offset: 4px; }
+  .step.collapsed + .step, .step + .step.collapsed { margin-top: 30px; }
+  .ehf-row { margin: 18px 0 6px; }
   /* Solforhold i utvidbar liste */
   details.solmore { margin: 0 0 18px; }
   details.solmore .sunplan { margin: 0; padding: 4px 10px 18px; }
@@ -947,7 +960,7 @@
               <div class="cal-dots">
                 <div class="wk" id="calWk"><span>M</span><span>T</span><span>O</span><span>T</span><span>F</span><span>L</span><span>S</span></div>
                 <div class="days" id="calDays" role="grid" aria-label="Velg dato"></div>
-                <p class="cal-legend"><span><i class="hm" aria-hidden="true"></i>+ helgetillegg</span><span>Værvarsel fra Yr, så langt det rekker</span></p>
+                <p class="cal-legend"><span><i class="hm" aria-hidden="true"></i>+ tillegg for helg og helligdager</span><span>Værvarsel fra Yr, så langt det rekker</span></p>
               </div>
             </div>
           </div>
@@ -980,6 +993,7 @@
               <label class="chip"><input type="radio" name="fakturaTil" value="kontor" checked><span>Kontoret</span></label>
               <label class="chip"><input type="radio" name="fakturaTil" value="kunde"><span>Kunden (selger)</span></label>
             </div>
+            <label class="switch ehf-row" id="ehfRow"><input type="checkbox" id="f_ehf" checked><span class="track" aria-hidden="true"></span><span class="sw-txt"><b>Send fakturaen som EHF</b><small>Elektronisk faktura til organisasjonsnummeret</small></span></label>
             <div class="grid2" id="fakKontor">
               <div class="field full"><label for="f_firma">Meglerkontor / firma <span class="req" aria-hidden="true">*</span></label><input id="f_firma" autocomplete="organization"></div>
               <div class="field"><label for="f_orgnr">Organisasjonsnummer <span class="o" id="orgnrO">(valgfritt)</span><span class="req" id="orgnrR" aria-hidden="true" hidden>*</span></label><input id="f_orgnr" inputmode="numeric" placeholder="9 siffer"></div>
@@ -996,7 +1010,6 @@
             <div class="grid2">
               <div class="field full"><label for="f_navn">Fullt navn <span class="req" aria-hidden="true">*</span></label><input id="f_navn" autocomplete="name" required></div>
             </div>
-            <label class="switch ehf-row" id="ehfRow"><input type="checkbox" id="f_ehf" checked><span class="track" aria-hidden="true"></span><span class="sw-txt"><b>Send fakturaen som EHF</b><small>Elektronisk faktura til organisasjonsnummeret</small></span></label>
           </section>
 
           <section class="blk subgroup" id="blkSelger">
@@ -1121,6 +1134,22 @@ const DAY_SLOTS = ["08:00", "09:30", "11:00", "12:30", "14:00", "15:30"];
 const EVENING = { LAT: 59.91, LON: 10.75 }; // kveldsluken starter ved solnedgang (rundet opp til kvarter)
 const WORKDAYS = [0, 1, 2, 3, 4, 5, 6];   // helg kan bestilles, mot helgetillegg
 const isWeekend = date => !!date && [0, 6].includes(new Date(date + "T12:00").getDay());
+// Norske helligdager (faste datoer og de bevegelige rundt påske) gir tillegg på samme måte som helg.
+const holidayCache = {};
+function holidaysOf(y) {
+  if (holidayCache[y]) return holidayCache[y];
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  const out = {}, put = (dt, name) => { out[`${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`] = name; };
+  const paske = n => new Date(y, month - 1, day + n, 12);
+  [[0, 1, "1. nyttårsdag"], [4, 1, "1. mai"], [4, 17, "17. mai"], [11, 25, "1. juledag"], [11, 26, "2. juledag"]].forEach(([mo, da, n]) => put(new Date(y, mo, da, 12), n));
+  [[-3, "skjærtorsdag"], [-2, "langfredag"], [0, "1. påskedag"], [1, "2. påskedag"], [39, "Kristi himmelfartsdag"], [49, "1. pinsedag"], [50, "2. pinsedag"]].forEach(([n, name]) => put(paske(n), name));
+  return holidayCache[y] = out;
+}
+const holidayName = date => date ? holidaysOf(+date.slice(0, 4))[date] || "" : "";
+const tillegg = date => holidayName(date) ? "helligdagstillegg" : isWeekend(date) ? "helgetillegg" : "";
 const MIN_LEAD_HOURS = 3;
 const AUTO_ASSIGN_EXCLUDE = ["glenn"]; // Glenn bor i Ålesund: kan velges, men tildeles ikke automatisk
 const STALE_MIN = 30; // eldre kalenderdata enn dette regnes som ubekreftet
@@ -1439,9 +1468,9 @@ function drawDays(ready, build = false) {
     const date = new Date(y, m, d), key = iso(date);
     const past = date < today;
     const full = ready && !past && !freeRelevant(state.photographer, key).length;
-    const helg = isWeekend(key) && !past && !full;
+    const helg = !!tillegg(key) && !past && !full;
     const cls = ["day", past && "past", full && "full", helg && "helg", key === iso(today) && "today", key === state.date && "sel"].filter(Boolean).join(" ");
-    const lbl = `${d}. ${MONTHS[m]}${helg ? ", helgetillegg" : ""}${full ? ", ingen ledige tider" : ""}`;
+    const lbl = `${d}. ${MONTHS[m]}${helg ? `, ${holidayName(key) || "helg"}, ${tillegg(key)}` : ""}${full ? ", ingen ledige tider" : ""}`;
     html += `<button type="button" class="${cls}" data-date="${key}" data-label="${lbl}" aria-label="${lbl}"${past || full ? " disabled" : ""}>${d}${helg ? '<i class="hm" aria-hidden="true"></i>' : ""}<i class="dwx" aria-hidden="true"></i></button>`;
   }
   for (let i = total; i < Math.ceil(total / 7) * 7; i++) html += '<span class="day blank"></span>';
@@ -1473,7 +1502,7 @@ function renderDateInfo() {
   $("#calDay").textContent = pad(d.getDate()); $("#calDay").classList.remove("none");
   $("#calMon").textContent = MONTHS[d.getMonth()]; $("#calYr").textContent = d.getFullYear();
   $("#calWd").textContent = time ? `${time}–${endKey(time)}` : WEEKDAYS[d.getDay()].slice(0, 3).replace(/^./, c => c.toUpperCase());
-  $("#calHint").textContent = (isWeekend(date) ? "Helg: helgetillegg kommer i tillegg. " : "") + (time ? "" : "Velg tidspunkt.");
+  $("#calHint").textContent = (tillegg(date) ? `${(holidayName(date) || "Helg").replace(/^./, c => c.toUpperCase())}: ${tillegg(date)} kommer i tillegg. ` : "") + (time ? "" : "Velg tidspunkt.");
   renderWeather();
   renderSunPlan();
 }
@@ -1843,7 +1872,7 @@ function renderSunPlan() {
       <div id="spScene"></div>
       <label class="sp-scrub"><span id="spClock"></span><input type="range" id="spRange" min="${lo}" max="${hi}" step="5" value="${Math.max(lo, Math.min(hi, sunScrub.m))}" aria-label="Tidspunkt"></label></div>
     <div class="sp-list">${rows}<div class="sp-now" id="spNow"></div>
-      <p class="sp-note">${lucide("info", 20, "shade")}<span>${hz ? "Regnet ut fra Kartverkets høydedata for adressen (bygg og trær). Løvtrær slipper gjennom mer lys om vinteren. Veiledende." + (winOpen.join() !== win.join() ? ` Uten nabobygg og trær ville balkongen hatt sol ${winOpen.length ? "ca. " + winOpen.join(" og ") : "–"}.` : "") : "Veiledende, regnet ut fra solens gang. Velg adresse og retning for å ta med nabobygg og trær."}</span></p></div>`;
+      <p class="sp-note">${lucide("info", 20, "shade")}<span>${hz ? "Regnet ut fra Kartverkets høydedata for adressen (bygg og trær). Løvtrær slipper gjennom mer lys om vinteren. Veiledende: nye bygg, stillas og annet foran som ikke er i dataene, kan likevel gi skygge." + (winOpen.join() !== win.join() ? ` Uten nabobygg og trær ville balkongen hatt sol ${winOpen.length ? "ca. " + winOpen.join(" og ") : "–"}.` : "") : "Veiledende, regnet ut fra solens gang. Bygninger, trær og terreng foran kan gi skygge selv om solen står riktig. Velg adresse og retning for å ta med nabobygg og trær."}</span></p></div>`;
   const draw = () => {
     const m = sunScrub.m, now = sunPos(new Date(`${date}T${hhmm(m)}`).getTime(), g.lat, g.lon), up = now.el > 0;
     const sunNow = state.orient && up && sunOnFacade(date, hhmm(m));
@@ -2079,7 +2108,7 @@ function summaryRows() {
     ["Adresse", addr.value.trim()],
     ["Ønsket tid", tid],
     ["Varighet", durationText()],
-    ...(isWeekend(state.date) ? [["Helg", "+ helgetillegg"]] : []),
+    ...(tillegg(state.date) ? [[holidayName(state.date) ? "Helligdag" : "Helg", `+ ${tillegg(state.date)}`]] : []),
     ["Fotograf", p],
     ...selgerRows(),
   ];
@@ -2103,6 +2132,7 @@ function selgerRows() {
 const rowsHtml = rows => rows.map(([k, v]) => `<div><dt>${k}</dt><dd class="${v ? "" : "empty"}">${v ? esc(v) : "–"}</dd></div>`).join("");
 function update() {
   if (tried && tried.size) recheck();
+  $$(".step").forEach(sec => { const t = $(".sec-sum .txt", sec); if (t) t.textContent = stepSummary(+sec.dataset.step); });
   const rows = summaryRows();
   if (state.date) {
     const d = new Date(state.date + "T12:00");
@@ -2267,8 +2297,21 @@ document.addEventListener("change", recheck);
 
 // Én side: seksjonene åpnes etter tur og blir liggende. goStep(n) åpner seksjon n (hvis de foregående
 // er gyldige), lar den gli inn og ruller dit.
+// Bare seksjonen man står i er åpen. De andre ligger sammenslått med en kort oppsummering og «Endre».
+$$(".step .sec-head").forEach(h => h.insertAdjacentHTML("beforeend", '<button type="button" class="sec-sum"><span class="txt"></span><span class="e">Endre</span></button>'));
+function stepSummary(k) {
+  if (k === 1) return serviceText() || "Ikke valgt";
+  if (k === 2) return [addr.value.trim(), state.date && fmtDate(state.date) + (state.time ? ` kl. ${state.time}` : "")].filter(Boolean).join(" · ") || "Ikke valgt";
+  if (k === 3) return state.photographer === "forste" ? "Første ledige" : PHOTOGRAPHERS.find(x => x.id === state.photographer).name;
+  return problems(4).length ? "Ikke ferdig utfylt" : "Ferdig utfylt";
+}
+document.addEventListener("click", e => {
+  const sec = e.target.closest(".step.collapsed");
+  if (sec && e.target.closest(".sec-head")) goStep(+sec.dataset.step);
+});
 function goStep(n, scroll = true) {
-  for (let i = 1; i < n; i++) if (!validStep(i)) { n = i; scroll = false; break; }   // validStep har hoppet til feltet
+  let bad = 0;
+  for (let i = 1; i < n; i++) if (problems(i).length) { bad = n = i; scroll = false; break; }
   state.step = n;
   state.maxStep = Math.max(state.maxStep, n);
   clearTimeout(advanceTimer); $("#advanceMsg").hidden = true; $("#advanceMsg3").hidden = true;
@@ -2282,13 +2325,16 @@ function goStep(n, scroll = true) {
       if (k === 3) renderPhotographers();
     }
     sec.hidden = !show;
-    // «Fortsett» trengs ikke når neste seksjon allerede er åpen.
+    const was = sec.classList.contains("collapsed");
+    sec.classList.toggle("collapsed", show && k !== n);
+    if (was && k === n) { sec.classList.remove("open"); void sec.offsetWidth; sec.classList.add("open"); }
     const next = $(".actions.next", sec);
-    if (next) next.hidden = k < state.maxStep;
+    if (next) next.hidden = false;
   });
   setCurrent(n);
   update();
-  if (scroll) (n === 1 ? $(".head") : $(`.step[data-step="${n}"]`)).scrollIntoView({ behavior: "smooth", block: "start" });
+  if (bad) validStep(bad);   // seksjonen er åpnet, så feltet som mangler kan få fokus
+  else if (scroll) (n === 1 ? $(".head") : $(`.step[data-step="${n}"]`)).scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function setCurrent(n) {
   $$("#stepper li").forEach(li => {
@@ -2314,7 +2360,7 @@ $("#stepper").addEventListener("keydown", e => {
 // Stegindikatoren følger med når kunden ruller.
 if ("IntersectionObserver" in window) {
   const io = new IntersectionObserver(entries => {
-    entries.forEach(en => { if (en.isIntersecting && !$("#booking").hidden) setCurrent(+en.target.dataset.step); });
+    entries.forEach(en => { if (en.isIntersecting && !$("#booking").hidden && !en.target.classList.contains("collapsed")) setCurrent(+en.target.dataset.step); });
   }, { rootMargin: "-40% 0px -55% 0px" });
   $$(".step").forEach(sec => io.observe(sec));
 }
@@ -2343,7 +2389,7 @@ function remember() {
 const form = $("#booking");
 form.addEventListener("submit", async e => {
   e.preventDefault();
-  for (const n of [1, 2, 3, 4]) if (!validStep(n)) { if (n !== 4) goStep(n, false); return; }
+  for (const n of [1, 2, 3, 4]) if (problems(n).length) { goStep(n, false); validStep(n); return; }
   remember();
 
   const v = id => $("#" + id).value.trim();
@@ -2357,7 +2403,7 @@ form.addEventListener("submit", async e => {
       ? "Boligen er over 150 kvm og tar ca. 2 timer, men det er ikke ledig så lenge fra valgt tid. Velg en annen tid."
       : "Valgt tid har ikke plass til hele oppdraget med reisevei. Velg en annen tid.";
     state.time = ""; renderTimes();
-    validStep(2);
+    goStep(2, false); validStep(2);
     return;
   }
   const m = MAIN.find(x => x.id === state.main), scope = m.scopes.find(s => s.id === state.scope);
@@ -2381,7 +2427,7 @@ form.addEventListener("submit", async e => {
     addons.some(a => a.id === "some") ? "Ønsker SoMe-video (vertikal, 15–30 sek)." : "",
     state.main === "hytte" ? "Hyttefotografering: heldagsoppdrag 08:00–17:00." : "",
     dur === STOR_BOLIG ? "Over 150 kvm: satt av ca. 2 timer." : "",
-    isWeekend(state.date) ? "Helg: helgetillegg." : "",
+    tillegg(state.date) ? `${(holidayName(state.date) || "Helg").replace(/^./, c => c.toUpperCase())}: ${tillegg(state.date)}.` : "",
     buf ? "Utenfor Oslo: ca. 40 min reisevei før og etter." : "",
     state.orient ? `Balkong/uteplass/hage mot ${ORIENT_NAME[state.orient]}${slotSun(state.date, state.time) >= .5 ? " (sol der på valgt tid)" : ""}.` : "",
     v("f_mer"),
