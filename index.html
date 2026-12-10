@@ -630,6 +630,17 @@
   .sec-sum:focus-visible { outline: 2px solid var(--rod); outline-offset: 4px; }
   .step.collapsed + .step, .step + .step.collapsed { margin-top: 30px; }
   .ehf-row { margin: 18px 0 6px; }
+  /* Hurtigbestilling */
+  details.lazy { margin: 0 0 clamp(34px, 6vh, 60px); }
+  .lazy-in { padding: 6px 10px 22px; }
+  .lazy-in .label { display: block; margin-bottom: 10px; }
+  #lazyText { width: 100%; padding: 14px; border: 1px solid var(--svart); background: var(--papir); font: inherit; font-size: 16px; line-height: 1.5; resize: vertical; }
+  #lazyText:focus { outline: 2px solid var(--rod); outline-offset: 2px; }
+  .lazy-file { display: inline-flex; align-items: center; padding: 0 22px; cursor: pointer; }
+  .lazy-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .lazy-file:focus-within { outline: 2px solid var(--rod); outline-offset: 3px; }
+  .lazy-act { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .lazy-list { margin-top: 20px; padding: 6px 14px; background: #fff5f6; }
   /* Solforhold i utvidbar liste */
   details.solmore { margin: 0 0 18px; }
   details.solmore .sunplan { margin: 0; padding: 4px 10px 18px; }
@@ -857,6 +868,18 @@
 
   <div class="layout">
     <section>
+      <details class="more last tillegg lazy" id="lazy">
+        <summary><span>Hurtigbestilling</span><span class="n" id="lazySum">Lim inn e-post eller melding, få forslag</span></summary>
+        <div class="lazy-in">
+          <label class="label" for="lazyText">Lim inn teksten eller et skjermbilde med adresse, selger og ønsket tid</label>
+          <textarea id="lazyText" rows="6" placeholder="F.eks. e-posten fra megler eller oppdragsbekreftelsen"></textarea>
+          <p class="hint">Tekst og skjermbilde leses bare i nettleseren din. Ingenting sendes før du trykker «Send forespørsel».</p>
+          <div class="lazy-act"><button type="button" class="btn primary" id="lazyGo">Foreslå utfylling</button>
+            <label class="btn lazy-file"><input type="file" id="lazyFile" accept="image/*">Last opp skjermbilde</label></div>
+          <p class="hint" id="lazyOcr" aria-live="polite" hidden></p>
+          <div id="lazyRes" aria-live="polite" hidden></div>
+        </div>
+      </details>
       <form id="booking" novalidate>
         <!-- Steg 1 -->
         <div class="step" data-step="1">
@@ -2365,6 +2388,184 @@ if ("IntersectionObserver" in window) {
   $$(".step").forEach(sec => io.observe(sec));
 }
 $$("input, textarea").forEach(el => el.addEventListener("input", () => el.classList.remove("err")));
+
+/* ---------- Hurtigbestilling: lim inn en e-post eller melding, få forslag til utfylling ---------- */
+// Alt tolkes i nettleseren med mønstre. Bare adressen slås opp (hos Kartverket, som ellers i skjemaet).
+const LAZY_KJEDER = /\b(Krogsveen|DNB Eiendom|Privatmegleren|PrivatMegleren|EIE|Eie Eiendomsmegling|Nordvik|Sem\s?&\s?Johnsen|Aktiv Eiendomsmegling|Proaktiv|EiendomsMegler 1|Eiendomsmegler 1|Garanti|Schala\s?&\s?Partners|Partners Eiendomsmegling|Attentus|Rele|Notar|OBOS Eiendomsmeglere|Røisland\s?&\s?Co|Heimdal Eiendomsmegling|Exbo|Meglerhuset\s?&\s?Partners|Leinæs|Sørmegleren|Eiendomsmegler Vest|Dahl Eiendomsmegling|Zovenfra|Fremeiendom)\b/;
+const LAZY_GATE = /(gata|gate|gt\.?|veien|vei|vegen|veg|plass|allé|alle|bakken|stien|tunet|kroken|svingen|faret|løkka|terrasse|brygge|kollen|lia|åsen|haugen|toppen|ringen|kaia|kai|torg|torget|stredet|smuget|gården|jordet|skogen|grenda|berget)$/i;
+function parseLazy(raw) {
+  const text = String(raw || "").replace(/\r/g, "").replace(/[ \t]+/g, " "), low = text.toLowerCase();
+  const lines = text.split("\n").map(l => l.trim()).filter(Boolean), out = {};
+  const label = re => { for (const l of lines) { const m = l.match(new RegExp(`^(?:${re})\\s*[:–-]\\s*(.+)$`, "i")); if (m) return m[1].trim(); } return ""; };
+  const asName = v => {
+    const n = String(v || "").split(/[,;(|]|\s+(?:tlf|mob|mobil|tel|telefon|e-?post|mail)\b|\s+\+?\d{2}|\s+\S+@/i)[0].trim();
+    return /^\p{Lu}[\p{L}'’.-]+(?:\s\p{Lu}?[\p{L}'’.-]+){1,3}$/u.test(n) ? n : "";
+  };
+  const mails = [...text.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(m => ({ v: m[0], i: m.index }));
+  const phones = [...text.matchAll(/(?<![\d.,])(?:(?:\+|00)47 ?)?([49]\d(?: ?\d){6})(?![ ]?\d)/g)].map(m => ({ v: m[1].replace(/ /g, ""), i: m.index }));
+
+  // Selger: navn fra «Selger: …», mobil og e-post som står like etter.
+  const si = low.search(/\b(selger|eier|hjemmelshaver)\b/);
+  out.snavn = asName(label("selger(?:s navn)?|eier|hjemmelshaver|kunde")) ||
+    asName((text.match(/\b(?:[Ss]elger|[Ee]ier)(?:en)?(?:\s+(?:er|heter))?\s+(\p{Lu}[\p{L}'’-]+(?:\s\p{Lu}[\p{L}'’-]+){1,3})/u) || [])[1]);
+  if (si >= 0) {
+    const near = list => (list.find(x => x.i > si && x.i < si + 220) || {}).v || "";
+    out.stlf = near(phones); out.sepost = near(mails);
+  }
+  // Megler: «Megler: …», ellers navnet under hilsenen.
+  out.navn = asName(label("(?:ansvarlig\\s+)?megler|eiendomsmegler|kontaktperson|bestiller"));
+  if (!out.navn) {
+    const h = lines.findIndex(l => /^(mvh|med vennlig hilsen|vennlig hilsen|beste hilsen|hilsen)\b[,.!]?\s*(.*)$/i.test(l));
+    if (h >= 0) out.navn = asName(lines[h].replace(/^(mvh|med vennlig hilsen|vennlig hilsen|beste hilsen|hilsen)\b[,.!]?\s*/i, "")) || asName(lines[h + 1]);
+  }
+  if (!out.navn) out.navn = asName((text.match(/\b(?:[Mm]vh|[Hh]ilsen)[,.!]? (\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+){1,3})/u) || [])[1]);
+  if (out.navn && out.navn === out.snavn) out.navn = "";
+  // Firma, organisasjonsnummer, oppdragsnummer
+  out.firma = label("firma|meglerkontor|meglerhus|kontor|fakturamottaker").split(/[,;]/)[0].trim();
+  if (!out.firma) {
+    const l = lines.find(x => LAZY_KJEDER.test(x) && !/@|https?:|www\./.test(x));
+    if (l) out.firma = l.length <= 60 ? l.replace(/^[\s|·-]+|[\s|·-]+$/g, "") : l.match(LAZY_KJEDER)[0];
+    else { const as = lines.find(x => /\bAS\b/.test(x) && x.length <= 60 && !/@/.test(x)); if (as) out.firma = as; }
+  }
+  out.orgnr = ((text.match(/org(?:anisasjons)?\.? ?-?(?:nr|nummer)?\.? ?:? ?((?:\d ?){9})(?!\d)/i) || [])[1] || "").replace(/ /g, "");
+  out.oppdrag = (text.match(/oppdrag(?:s? ?-?(?:nr|nummer))?\.? ?[:#]? ?([A-Z0-9][\w/-]*\d[\w/-]*)/i) || [])[1] || "";
+  // Størrelse
+  const kvm = text.match(/(\d{2,4}) ?(?:kvm|m2|m²|kvadrat)/i) || text.match(/(?:bra(?:-i)?|p-rom|størrelse|areal)\s*[:–-]?\s*(\d{2,4})\b/i);
+  if (kvm && +kvm[1] >= 10 && +kvm[1] <= 2000) out.kvm = kvm[1];
+  // Adresse: «Adresse: …», ellers første gatenavn med husnummer (helst med gateending eller postnummer).
+  const adrLab = label("adresse|eiendom(?:men)?|objekt|bolig(?:en)?|sted");
+  const cands = [...text.matchAll(/(\p{Lu}[\p{L}.'’-]+(?: (?:\p{Lu}|av |de |du |von |van )?[\p{L}.'’-]+){0,3}? \d{1,3}(?: ?[A-Za-z])?)(?![\d.:])(?:,? ?(\d{4}) (\p{Lu}\p{L}+(?: \p{Lu}\p{L}+)?))?/gu)]
+    .filter(m => !/^(Kl|Tlf|Mob|Mobil|Oppdrag|Oppdragsnr|Bra|Org|Versjon|Januar|Februar|Mars|April|Mai|Juni|Juli|August|September|Oktober|November|Desember|Mandag|Tirsdag|Onsdag|Torsdag|Fredag|Lørdag|Søndag|Uke|Ca|Kode|Etasje|Leil|Leilighet)\b/i.test(m[1]))
+    .map(m => ({ t: m[2] ? `${m[1]}, ${m[2]} ${m[3]}` : m[1], score: (LAZY_GATE.test(m[1].replace(/ \d.*$/, "")) ? 2 : 0) + (m[2] ? 2 : 0) }))
+    .sort((a, b) => b.score - a.score);
+  out.adresse = adrLab && /\d/.test(adrLab) ? adrLab.replace(/[.;]+$/, "") : cands.length && cands[0].score > 0 ? cands[0].t : "";
+  // Dato og klokkeslett
+  const mk = (y, m, d) => { const dt = new Date(y, m, d, 12); return dt.getMonth() === m && dt.getDate() === d ? dt : null; };
+  let dt = null, m;
+  const yearOf = (mo, d, y) => { if (y) return +y < 100 ? 2000 + +y : +y; const t = mk(today.getFullYear(), mo, d); return t && t < today ? today.getFullYear() + 1 : today.getFullYear(); };
+  if ((m = low.match(new RegExp(`(\\d{1,2})\\.? ?(${MONTHS.join("|")})(?: (\\d{4}))?`)))) dt = mk(yearOf(MONTHS.indexOf(m[2]), +m[1], m[3]), MONTHS.indexOf(m[2]), +m[1]);
+  if (!dt) for (const x of low.matchAll(/(?<![\d.:])(\d{1,2})[./](\d{1,2})(?:[./](\d{2}|\d{4}))?(?![\d:])/g)) {
+    if (/kl\.? ?$/.test(low.slice(Math.max(0, x.index - 5), x.index)) || +x[2] < 1 || +x[2] > 12 || +x[1] < 1 || +x[1] > 31) continue;
+    dt = mk(yearOf(+x[2] - 1, +x[1], x[3]), +x[2] - 1, +x[1]); if (dt) break;
+  }
+  if (!dt && /\bi ?morgen\b/.test(low)) dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1, 12);
+  if (!dt && /\boverimorgen|i overmorgen\b/.test(low)) dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2, 12);
+  if (!dt && (m = low.match(new RegExp(`\\b(${WEEKDAYS.join("|")})\\b`)))) {
+    const add = ((WEEKDAYS.indexOf(m[1]) - today.getDay() + 7) % 7) || 7;
+    dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + add, 12);
+  }
+  if (dt && dt >= today) out.date = iso(dt);
+  const kl = low.match(/kl(?:okk[ae]n?)?\.? ?(\d{1,2})(?:[.:](\d{2}))?/) || low.match(/(?<![\d.:])(\d{1,2}):(\d{2})(?!\d)/);
+  if (kl && +kl[1] >= 6 && +kl[1] <= 22) out.klokke = `${pad(+kl[1])}:${kl[2] || "00"}`;
+  // Tjeneste og tillegg
+  out.main = /\bhytt[ae]/.test(low) ? "hytte" : /kveldsfotografering|kun kveld|bare kveld/.test(low) ? "kveld" : "dag";
+  out.scope = out.main === "hytte" ? "heldag" : /(?:opptil|inntil|maks|ca\.?) ?10 bilder|10 bilder|få bilder|noen få bilder/.test(low) ? "ti" : "hel";
+  out.addons = [
+    out.main === "dag" && /kveldsbilde|kveldsfoto|skumring|blåtime/.test(low) && "kveldsbilder",
+    /\b(video|film)/.test(low) && "video", /\b(some|reels?|instagram|vertikal)/.test(low) && "some",
+    /\bdrone/.test(low) && "drone", /plantegning/.test(low) && "plantegning",
+  ].filter(Boolean);
+  // Ankomst
+  const kode = (text.match(/(?:port|dør)?kode\s*:? ?(\d{3,6})/i) || [])[1], etg = (text.match(/(\d{1,2})\.? ?(?:etasje|etg)\b/i) || [])[1];
+  out.ankomst = [kode && `Kode ${kode}`, etg && `${etg}. etasje`].filter(Boolean).join(", ");
+  return out;
+}
+
+let lazyFound = null;
+// Skjermbilde (limt inn, sluppet eller lastet opp) leses til tekst her i nettleseren. Lesebiblioteket
+// (Tesseract.js) hentes først når det trengs, og bildet sendes ikke noe sted.
+let ocrLoad = null;
+const loadOcr = () => ocrLoad || (ocrLoad = new Promise((ok, fail) => {
+  const sc = document.createElement("script");
+  sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+  sc.onload = ok; sc.onerror = () => { ocrLoad = null; fail(new Error("ocr")); };
+  document.head.appendChild(sc);
+}));
+async function lazyImage(file) {
+  const msg = $("#lazyOcr");
+  msg.hidden = false; msg.textContent = "Leser skjermbildet … (første gang tar det noen sekunder)";
+  try {
+    await loadOcr();
+    const r = await Tesseract.recognize(file, "nor", { logger: m => { if (m.status === "recognizing text") msg.textContent = `Leser skjermbildet … ${Math.round(m.progress * 100)} %`; } });
+    // Krøllalfa leses ofte som Ø eller ©: rett det når det står foran et domene.
+    const tekst = (r.data.text || "").trim().replace(/([\w.+-]+) ?[Ø©@] ?([\w-]+(?:\.[\w-]+)*\.(?:no|com|net|org|me|as))\b/g, "$1@$2");
+    if (tekst.length < 10) { msg.textContent = "Fant ingen tekst i bildet. Prøv et skarpere skjermbilde, eller lim inn teksten."; return; }
+    $("#lazyText").value = ($("#lazyText").value.trim() ? $("#lazyText").value.trim() + "\n" : "") + tekst;
+    msg.textContent = "Teksten fra skjermbildet står i feltet. Se over at den stemmer – tall og navn kan bli lest feil.";
+    $("#lazyGo").click();
+  } catch (err) { msg.textContent = "Fikk ikke lest bildet. Lim inn teksten i stedet."; }
+}
+$("#lazyFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) lazyImage(f); e.target.value = ""; });
+$("#lazy").addEventListener("paste", e => {
+  const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith("image/"));
+  if (f) { e.preventDefault(); lazyImage(f); }
+});
+$("#lazy").addEventListener("dragover", e => e.preventDefault());
+$("#lazy").addEventListener("drop", e => {
+  const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("image/"));
+  if (f) { e.preventDefault(); lazyImage(f); }
+});
+const nearestSlot = (date, hm) => {
+  const keys = relevantKeys(date), free = freeRelevant(state.photographer, date).filter(k => keys.includes(k));
+  return free.length ? free.reduce((a, b) => Math.abs(keyMin(b) - keyMin(hm)) < Math.abs(keyMin(a) - keyMin(hm)) ? b : a) : "";
+};
+$("#lazyGo").addEventListener("click", async () => {
+  const res = $("#lazyRes"), raw = $("#lazyText").value.trim();
+  if (raw.length < 10) { res.hidden = false; res.innerHTML = '<p class="hint">Lim inn teksten fra e-posten eller meldingen først.</p>'; return; }
+  const f = parseLazy(raw);
+  res.hidden = false; res.innerHTML = '<p class="hint">Leser teksten …</p>';
+  // Adressen bekreftes mot Kartverket, så værvarsel og solforhold gjelder riktig sted.
+  if (f.adresse) try {
+    const j = await (await fetch(`https://ws.geonorge.no/adresser/v1/sok?sok=${encodeURIComponent(f.adresse)}&fuzzy=true&treffPerSide=1`)).json();
+    const a = (j.adresser || [])[0];
+    if (a) { const pt = a.representasjonspunkt || {}; f.adresse = `${a.adressetekst}, ${a.postnummer} ${titleCase(a.poststed)}`; f.geo = isFinite(pt.lat) && isFinite(pt.lon) ? { lat: pt.lat, lon: pt.lon, name: titleCase(a.poststed) } : null; }
+    else f.adrUsikker = true;
+  } catch (err) { f.adrUsikker = true; }
+  lazyFound = f;
+  const m = MAIN.find(x => x.id === f.main), sc = m.scopes.find(x => x.id === f.scope);
+  const rows = [
+    ["Tjeneste", [m.label + (m.scopes.length > 1 ? `, ${sc.label.toLowerCase()}` : ""), ...f.addons.map(id => ADDONS.find(a => a.id === id).label.toLowerCase())].join(" + ")],
+    ["Adresse", f.adresse && f.adresse + (f.adrUsikker ? " (ikke funnet hos Kartverket – sjekk)" : "")],
+    ["Størrelse", f.kvm && `${f.kvm} kvm`],
+    ["Ønsket dato", f.date && fmtDate(f.date) + (f.klokke ? `, rundt kl. ${f.klokke}` : "")],
+    ["Firma", f.firma], ["Org.nr.", f.orgnr], ["Oppdragsnr.", f.oppdrag], ["Megler", f.navn],
+    ["Selger", [f.snavn, f.stlf, f.sepost].filter(Boolean).join(", ")], ["Ankomst", f.ankomst],
+  ];
+  const funnet = rows.filter(r => r[1]), mangler = rows.filter(r => !r[1]).map(r => r[0].toLowerCase());
+  res.innerHTML = `<div class="sum-list lazy-list">${funnet.map(([k, v]) => `<div class="sum-row"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>`).join("")}</div>
+    <p class="hint">${mangler.length ? `Fant ikke: ${esc(mangler.join(", "))}. Det fyller du ut selv.` : "Vi fant alt vi lette etter."} Se over forslaget – du kan endre alt etterpå.</p>
+    <div class="lazy-act"><button type="button" class="btn primary" id="lazyUse">Bruk forslaget</button><button type="button" class="btn" id="lazyDrop">Forkast</button></div>`;
+});
+$("#lazyRes").addEventListener("click", async e => {
+  if (e.target.closest("#lazyDrop")) { lazyFound = null; $("#lazyRes").hidden = true; return; }
+  if (!e.target.closest("#lazyUse") || !lazyFound) return;
+  const f = lazyFound, set = (id, v) => { if (v) { $("#" + id).value = v; $("#" + id).classList.remove("err"); } };
+  // Tjenester
+  state.main = f.main; state.scope = f.scope;
+  $$("#mainOpts input").forEach(i => { i.checked = i.value === f.main; });
+  renderScopes(); renderAddons();
+  f.addons.forEach(id => { if ($(`#addonOpts input[value="${id}"]`)) state.addons.add(id); });
+  renderAddons(); addonCount();
+  if (state.addons.size) $("#addonMore").open = true;
+  // Tid og sted
+  set("f_adresse", f.adresse);
+  if (f.geo) { geo = f.geo; loadForecast(geo); loadHorizon(); }
+  if (f.kvm) { $("#f_kvmUsikker").checked = false; updateKontakt(); set("f_kvm", f.kvm); }
+  // Kontakt
+  set("f_firma", f.firma); set("f_orgnr", f.orgnr); set("f_oppdrag", f.oppdrag); set("f_navn", f.navn);
+  set("f_snavn", f.snavn); set("f_stlf", f.stlf); set("f_sepost", f.sepost); set("f_ankomst", f.ankomst);
+  if (f.date) {
+    const d = new Date(f.date + "T12:00");
+    view = new Date(d.getFullYear(), d.getMonth(), 1);
+    await loadMonth(view);
+    if (freeRelevant(state.photographer, f.date).length) { state.date = f.date; state.time = f.klokke ? nearestSlot(f.date, f.klokke) : ""; }
+  }
+  $("#lazy").open = false; $("#lazyRes").hidden = true; $("#lazyText").value = ""; lazyFound = null;
+  $("#lazySum").textContent = "Fylt ut fra teksten – se over";
+  update();
+  goStep(4);   // stopper på første seksjon der noe mangler
+  if (!$('.step[data-step="2"]').hidden) renderCalendar();
+});
 
 /* ---------- Husk meg ---------- */
 
