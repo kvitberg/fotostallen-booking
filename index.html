@@ -2452,7 +2452,7 @@ function parseLazy(raw) {
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean), out = {};
   const label = re => { for (const l of lines) { const m = l.match(new RegExp(`^(?:${re})\\s*[:–-]\\s*(.+)$`, "i")); if (m) return m[1].trim(); } return ""; };
   const asName = v => {
-    const n = String(v || "").split(/[,;(|]|\s+(?:tlf|mob|mobil|tel|telefon|e-?post|mail)\b|\s+\+?\d{2}|\s+\S+@/i)[0].trim();
+    const n = String(v || "").split(/[,;(|·•]|\s[–—/-]\s|\s+(?:tlf|mob|mobil|tel|telefon|e-?post|mail)\b|\s+\+?\d{2}|\s+\S+@/i)[0].trim();
     return /^\p{Lu}[\p{L}'’.-]+(?:\s\p{Lu}?[\p{L}'’.-]+){1,3}$/u.test(n) ? n : "";
   };
   const mails = [...text.matchAll(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g)].map(m => ({ v: m[0], i: m.index }));
@@ -2477,12 +2477,18 @@ function parseLazy(raw) {
   // Firma, organisasjonsnummer, oppdragsnummer
   out.firma = label("firma|meglerkontor|meglerhus|kontor|fakturamottaker").split(/[,;]/)[0].trim();
   if (!out.firma) {
+    const deler = label("(?:ansvarlig\\s+)?megler|eiendomsmegler|bestiller").split(/\s*[,;|·•]\s*|\s[–—/-]\s/).slice(1);
+    out.firma = deler.find(x => x && !/@|\d{5,}|^\+?[\d ]+$/.test(x) && /\p{L}{3}/u.test(x)) || "";
+  }
+  if (!out.firma) {
     const l = lines.find(x => LAZY_KJEDER.test(x) && !/@|https?:|www\./.test(x));
     if (l) out.firma = l.length <= 60 ? l.replace(/^[\s|·-]+|[\s|·-]+$/g, "") : l.match(LAZY_KJEDER)[0];
     else { const as = lines.find(x => /\bAS\b/.test(x) && x.length <= 60 && !/@/.test(x)); if (as) out.firma = as; }
   }
   out.orgnr = ((text.match(/org(?:anisasjons)?\.? ?-?(?:nr|nummer)?\.? ?:? ?((?:\d ?){9})(?!\d)/i) || [])[1] || "").replace(/ /g, "");
   out.oppdrag = (text.match(/oppdrag(?:s? ?-?(?:nr|nummer))?\.? ?[:#]? ?([A-Z0-9][\w/-]*\d[\w/-]*)/i) || [])[1] || "";
+  const fak = label("faktura(?:mottaker|adresse)?|fakturer(?:es|ing)?").toLowerCase();
+  if (fak) out.fakturaTil = /selger|kunde|privat|eier/.test(fak) ? "kunde" : /megler|kontor|firma|oss/.test(fak) ? "kontor" : "";
   // Størrelse
   const kvm = text.match(/(\d{2,4}) ?(?:kvm|m2|m²|kvadrat)/i) || text.match(/(?:bra(?:-i)?|p-rom|størrelse|areal)\s*[:–-]?\s*(\d{2,4})\b/i);
   if (kvm && +kvm[1] >= 10 && +kvm[1] <= 2000) out.kvm = kvm[1];
@@ -2586,6 +2592,7 @@ $("#lazyGo").addEventListener("click", async () => {
     ["Adresse", f.adresse && f.adresse + (f.adrUsikker ? " (ikke funnet hos Kartverket – sjekk)" : "")],
     ["Størrelse", f.kvm && `${f.kvm} kvm`],
     ["Ønsket dato", f.date && fmtDate(f.date) + (f.klokke ? `, rundt kl. ${f.klokke}` : "")],
+["Faktura til", f.fakturaTil && (f.fakturaTil === "kunde" ? "kunden (selger)" : "kontoret")],
     ["Firma", f.firma], ["Org.nr.", f.orgnr], ["Oppdragsnr.", f.oppdrag], ["Megler", f.navn],
     ["Selger", [f.snavn, f.stlf, f.sepost].filter(Boolean).join(", ")], ["Ankomst", f.ankomst],
   ];
@@ -2611,6 +2618,7 @@ $("#lazyRes").addEventListener("click", async e => {
   if (f.geo) { geo = f.geo; loadForecast(geo); loadHorizon(); }
   if (f.kvm) { $("#f_kvmUsikker").checked = false; updateKontakt(); set("f_kvm", f.kvm); }
   // Kontakt
+  if (f.fakturaTil) { $$('[name="fakturaTil"]').forEach(i => { i.checked = i.value === f.fakturaTil; }); updateFaktura(); }
   set("f_firma", f.firma); set("f_orgnr", f.orgnr); set("f_oppdrag", f.oppdrag); set("f_navn", f.navn);
   set("f_snavn", f.snavn); set("f_stlf", f.stlf); set("f_sepost", f.sepost); set("f_ankomst", f.ankomst);
   if (f.date) {
