@@ -720,6 +720,24 @@
   .lazy-done button { flex: 0 0 auto; padding: 0; border: 0; background: none; color: var(--papir); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .lazy-done button:hover { color: var(--rosa); }
   .lazy-done button:focus-visible { outline: 2px solid var(--papir); outline-offset: 4px; }
+  .lazy { position: relative; }
+  .lazy-bar { display: none; grid-column: 1 / -1; align-items: center; gap: 14px 18px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .lazy-bar .lb-ic { flex: 0 0 auto; } .lazy-bar .lb-ic .r { stroke: var(--rod-merke); }
+  .lazy-bar .lb-t { flex: 1 1 200px; min-width: 0; }
+  .lazy-bar b { display: block; font-size: 18px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  .lazy-bar small { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: #e7cdd1; }
+  .lazy-bar .lb-btn { flex: 0 0 auto; padding: 11px 16px; background: var(--rod-merke); color: #fff; font-size: 13px; font-weight: 700; white-space: nowrap; transition: background .2s var(--ease); }
+  .lazy-bar:hover .lb-btn { background: var(--papir); color: var(--svart); }
+  .lazy-bar:focus-visible { outline: 2px solid var(--papir); outline-offset: 6px; }
+  .lazy-x { position: absolute; z-index: 2; top: 14px; right: 16px; padding: 4px 0; border: 0; background: none; color: var(--papir); font: inherit; font-size: 12px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .lazy-x:hover { color: var(--rosa); } .lazy-x:focus-visible { outline: 2px solid var(--papir); outline-offset: 4px; }
+  .lazy.kort, .lazy.done { margin-bottom: clamp(28px, 4vh, 44px); }
+  .lazy.kort { padding-block: 18px; }
+  .lazy.kort .lazy-bar { display: flex; }
+  .lazy.kort .lazy-head, .lazy.kort .lazy-in, .lazy.kort .lazy-x, .lazy.done .lazy-x, .lazy.done .lazy-bar { display: none; }
+  .lazy:not(.kort):not(.done) .lazy-head, .lazy:not(.kort):not(.done) .lazy-in { animation: forheng .5s var(--curtain) both; }
+  @media (max-width: 520px) { .lazy-bar { flex-wrap: wrap; } .lazy-bar .lb-t { flex: 1 1 calc(100% - 60px); } .lazy-bar .lb-btn { flex: 1 1 100%; text-align: center; } }
+  @media (prefers-reduced-motion: reduce) { .lazy:not(.kort):not(.done) .lazy-head, .lazy:not(.kort):not(.done) .lazy-in { animation: none; } }
   .lazy.done { padding-block: 18px; }
   .lazy.done .lazy-head, .lazy.done .lazy-in { display: none; }
   .lazy.done .lazy-done { display: flex; }
@@ -988,14 +1006,20 @@
 
   <div class="layout">
     <section>
-      <section class="lazy" id="lazy" aria-labelledby="lazyH">
+      <section class="lazy kort" id="lazy" aria-labelledby="lazyH">
+        <button type="button" class="lazy-bar" id="lazyOpen" aria-expanded="false" aria-controls="lazyBody">
+          <svg class="lb-ic" width="34" height="27" viewBox="0 0 64 50" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h26v20H4z"/><path d="M4 9l13 10 13-10"/><path class="r" d="M34 18h9"/><path class="r" d="M40 14l4 4-4 4"/><path d="M46 4h14v42H40V30"/></svg>
+          <span class="lb-t"><b>Har du detaljene i en e-post?</b><small>Lim inn teksten, så fyller vi ut skjemaet for deg</small></span>
+          <span class="lb-btn">Lim inn</span>
+        </button>
+        <button type="button" class="lazy-x" id="lazyClose" aria-label="Lukk hurtigbestilling">Lukk</button>
         <div class="lazy-head">
           <svg class="lazy-ic" width="64" height="50" viewBox="0 0 64 50" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="1" d="M4 8h26v20H4z"/><path pathLength="1" d="M4 9l13 10 13-10"/><path pathLength="1" class="r" d="M34 18h9"/><path pathLength="1" class="r" d="M39.5 14l4 4-4 4"/><path pathLength="1" d="M48 4h12v42H38V18"/><path pathLength="1" class="r" d="M43 28h12"/><path pathLength="1" d="M43 34h12M43 40h8"/></svg>
           <h2 id="lazyH">Har du detaljene i en e-post?</h2>
           <p>Lim inn teksten eller et skjermbilde, så fyller vi ut skjemaet for deg.</p>
           <ol class="lazy-steps"><li>Lim inn</li><li>Se over forslaget</li><li>Send</li></ol>
         </div>
-        <div class="lazy-in">
+        <div class="lazy-in" id="lazyBody">
           <div class="lazy-zone">
             <label class="lazy-lab" for="lazyText">Tekst fra e-post eller melding</label>
             <textarea id="lazyText" rows="3" placeholder="Lim inn her: e-posten fra megler, en melding eller et skjermbilde"></textarea>
@@ -2762,13 +2786,24 @@ async function lazyImage(file) {
   } catch (err) { msg.textContent = "Fikk ikke lest bildet. Lim inn teksten i stedet."; }
 }
 $("#lazyFile").addEventListener("change", e => { const f = e.target.files[0]; if (f) lazyImage(f); e.target.value = ""; });
+function lazyApne(apen, fokus = true) {
+  $("#lazy").classList.toggle("kort", !apen); $("#lazyOpen").setAttribute("aria-expanded", apen);
+  if (fokus) (apen ? $("#lazyText") : $("#lazyOpen")).focus();
+}
+$("#lazyOpen").addEventListener("click", () => lazyApne(true));
+$("#lazyClose").addEventListener("click", () => lazyApne(false));
+// lim inn rett på den sammenlagte raden: åpne og ta imot innholdet
+$("#lazyOpen").addEventListener("paste", e => {
+  const t = e.clipboardData?.getData("text"); lazyApne(true);
+  if (t) { e.preventDefault(); $("#lazyText").value = t; }
+});
 $("#lazy").addEventListener("paste", e => {
   const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith("image/"));
   if (f) { e.preventDefault(); lazyImage(f); }
 });
-$("#lazy").addEventListener("dragover", e => { e.preventDefault(); $("#lazy").classList.add("drag"); });
+$("#lazy").addEventListener("dragover", e => { e.preventDefault(); if ($("#lazy").classList.contains("kort")) lazyApne(true, false); $("#lazy").classList.add("drag"); });
 $("#lazy").addEventListener("dragleave", e => { if (!$("#lazy").contains(e.relatedTarget)) $("#lazy").classList.remove("drag"); });
-$("#lazyAgain").addEventListener("click", () => { $("#lazy").classList.remove("done"); $("#lazyText").focus(); });
+$("#lazyAgain").addEventListener("click", () => { $("#lazy").classList.remove("done"); lazyApne(true); });
 $("#lazy").addEventListener("drop", e => {
   $("#lazy").classList.remove("drag");
   const f = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith("image/"));
