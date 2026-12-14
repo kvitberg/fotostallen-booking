@@ -1687,7 +1687,7 @@ function renderDateInfo() {
 // Varselet hentes rett fra MET Norway (Yr) så snart siden lastes, først for Oslo og så for adressen kunden velger,
 // så det er klart når en dato trykkes. Svarer ikke MET, brukes Apps Script (som mellomlagrer) for den datoen.
 const OSLO = { lat: 59.91, lon: 10.75, name: "Oslo" };
-let geo = null;
+let geo = null, adrFeil = false, adrSok = "";
 const forecastData = {}, forecastLoad = {}, wxFallback = {};
 const placeKey = g => `${g.lat.toFixed(2)},${g.lon.toFixed(2)}`;
 function loadForecast(g) {
@@ -2150,7 +2150,9 @@ function renderSunPlan() {
       : `<div class="sp-row">${lucide("eclipse", 20, "shade")}<div>Velg hvilken vei balkongen vender<small>Da ser du når den får sol.</small></div></div>`,
   ].join("");
   box.innerHTML = `<div><h3>Solforhold</h3><p class="sp-sub">${fmtDate(date)}, ${esc(g.name)}${geo ? "" : " (adresse mangler)"}</p>
-      ${geo ? "" : '<div class="sp-miss" role="alert"><span><b>Adressen mangler.</b> Kartet med bygninger, sol og skygge vises når adressen er skrevet inn.</span><button type="button" class="btn" id="spAdr">Skriv inn adresse</button></div>'}
+      ${geo ? "" : $("#f_adresse").value.trim().length >= 3
+        ? `<div class="sp-miss" role="alert"><span>${adrFeil ? "<b>Fant ikke adressen.</b> Sjekk skrivemåten, eller velg et av forslagene under adressefeltet." : "<b>Kartet er ikke oppdatert.</b> Trykk «Oppdater kart» for å vise sol og skygge på adressen du har skrevet inn."}</span><button type="button" class="btn primary" id="spOpp">Oppdater kart</button></div>`
+        : '<div class="sp-miss" role="alert"><span><b>Adressen mangler.</b> Kartet med bygninger, sol og skygge vises når adressen er skrevet inn.</span><button type="button" class="btn" id="spAdr">Skriv inn adresse</button></div>'}
       <div class="sp-stage" id="spStage"><div id="spScene"></div>
       <div class="sp-scrub"><button type="button" class="sp-play" id="spPlay" aria-label="Spill av dagen"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="pl" d="M3 1.5v11l9-5.5z"/><path class="pa" d="M3 2h3v10H3zM8 2h3v10H8z"/></svg></button><span id="spClock"></span><div class="sp-line"><i class="sp-track" style="${bands}"></i><input type="range" id="spRange" min="${lo}" max="${hi}" step="5" value="${Math.max(lo, Math.min(hi, sunScrub.m))}" aria-label="Tidspunkt"><div class="sp-ticks" aria-hidden="true">${ticks}</div></div><button type="button" class="sp-nu" id="spNu" title="Klokken nå">Nå</button></div></div>
       <p class="sp-key">${lucide("sunset", 16)}Lav sol${state.time ? '<i class="v"></i>Valgt tid' : ""}</p></div>
@@ -2182,6 +2184,7 @@ function renderSunPlan() {
     setTimeout(() => { if (sunScrub.anim === token && sunScrub.m !== to) { sunScrub.m = to; setRange(to); draw(); } }, dur + 80);   // i tilfelle nettleseren pauser animasjonen
   } else draw();
   $("#spRange").addEventListener("input", e => { sunScrub.anim++; sunScrub.m = +e.target.value; draw(); });
+  $("#spOpp")?.addEventListener("click", async e => { e.currentTarget.disabled = true; e.currentTarget.textContent = "Henter kart …"; await finnAdresse(); });
   $("#spAdr")?.addEventListener("click", () => { const a = $("#f_adresse"); a.scrollIntoView({ block: "center", behavior: "smooth" }); a.focus({ preventScroll: true }); });
   $("#spNu").addEventListener("click", () => {
     const d = new Date(); sunScrub.anim++;
@@ -2356,8 +2359,31 @@ $("#phGrid").addEventListener("click", e => {
 const addr = $("#f_adresse");
 let sugTimer = null, sugItems = [], sugIdx = -1;
 const titleCase = s => String(s || "").toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase());
+// Adresse skrevet uten å velge et forslag: slå opp første treff, så kart og vær får et sted
+async function finnAdresse() {
+  const q = addr.value.trim();
+  if (geo || q.length < 3) return !!geo;
+  adrSok = q;
+  let a = null;
+  try { a = ((await (await fetch(`https://ws.geonorge.no/adresser/v1/sok?sok=${encodeURIComponent(q)}&fuzzy=true&treffPerSide=1`)).json()).adresser || [])[0]; } catch (err) {}
+  if (addr.value.trim() !== q) return !!geo;   // teksten er endret mens vi ventet
+  const pt = a?.representasjonspunkt || {};
+  if (!geo && isFinite(pt.lat) && isFinite(pt.lon)) {
+    geo = { lat: pt.lat, lon: pt.lon, name: titleCase(a.poststed) };
+    addr.value = `${a.adressetekst}, ${a.postnummer} ${titleCase(a.poststed)}`; addr.classList.remove("err"); closeSuggest();
+    loadForecast(geo); loadHorizon();
+  }
+  adrFeil = !geo;
+  renderTimes(); update(); renderWeather();
+  if (!$("#sunMore").hidden && $("#sunMore").open) renderSunPlan();
+  return !!geo;
+}
+addr.addEventListener("blur", () => { if (!geo && addr.value.trim() !== adrSok) finnAdresse(); });
 addr.addEventListener("input", () => {
+  const hadde = !!geo;
   geo = null;   // egen tekst: værvarselet bruker Oslo til en adresse er valgt fra forslagene
+  adrFeil = false; adrSok = "";
+  if ((hadde || addr.value.trim().length <= 3) && !$("#sunMore").hidden && $("#sunMore").open) renderSunPlan();
   update();
   clearTimeout(sugTimer);
   const q = addr.value.trim();
