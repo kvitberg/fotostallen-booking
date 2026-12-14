@@ -1859,6 +1859,11 @@ function slotSun(date, start) {
   return hits / n;
 }
 // Tidsrom med sol på balkongen en dag, f.eks. ["14:10–17:40"].
+// Samlet tid med sol, fra vinduer som «09:10–11:50»: «2 t 40 min»
+function solTid(win) {
+  const min = win.reduce((sum, w) => { const [a, b] = w.split("–").map(t => +t.slice(0, 2) * 60 + +t.slice(3)); return sum + Math.max(0, b - a); }, 0);
+  return min >= 60 ? `${Math.floor(min / 60)} t${min % 60 ? ` ${min % 60} min` : ""}` : `${min} min`;
+}
 function sunWindows(date, useHorizon = true) {
   const out = [];
   let from = null;
@@ -2068,6 +2073,9 @@ async function sunMapLastNed() {
   const rolig = () => new Promise(r => { const t = setTimeout(r, 8000); map.once("idle", () => { clearTimeout(t); r(); }); map.triggerRepaint(); });
   let c = null;
   try {
+    // soltid på balkongen skal regnes med nabobygg: vent på høydedataene hvis de fortsatt hentes
+    if (state.orient) { if (horizonCache[horizonKey()]?.error) delete horizonCache[horizonKey()];   // feilet sist: prøv én gang til
+      loadHorizon(); for (let i = 0; i < 80 && horizonCache[horizonKey()]?.pending; i++) await new Promise(r => setTimeout(r, 250)); }
     vis(false);
     try { map.setConfigProperty("basemap", "theme", "monochrome"); } catch (e) {}
     const s0 = at(sk.date, skM);   // lyst, rolig lys: skyggene skal synes uten at kartet blir mørkt
@@ -2185,10 +2193,10 @@ async function sunMapLastNed() {
           linje(har ? hhmm(j.day.rise) : "–", kol[1], y, 11.5, 400, "#010102", 90 * k); linje(har ? hhmm(j.day.set) : "–", kol[2], y, 11.5, 400, "#010102", 90 * k);
           if (!smal) linje(har ? `${Math.floor((j.day.set - j.day.rise) / 60)} t ${pad((j.day.set - j.day.rise) % 60)} min` : "–", kol[3], y, 11.5, 400, "#010102", 120 * k);
           linje(har ? `${Math.round(j.day.maxEl)}°` : "–", kol[smal ? 3 : 4], y, 11.5, 400, "#010102", 90 * k);
-          if (state.orient) { const vin = sunWindows(j.date); linje(vin.length ? `Sol på balkongen ca. ${vin.join(" og ")}` : "Ingen direkte sol på balkongen", kol[0] + 30 * k, y + 15 * k, 10, 400, "#6b6467", W - kant * 2 - 30 * k); y += 15 * k; }
+          if (state.orient) { const vin = sunWindows(j.date); linje(vin.length ? `Sol på balkongen ca. ${solTid(vin)}: ${vin.join(" og ")}` : "Ingen direkte sol på balkongen", kol[0] + 30 * k, y + 15 * k, 10, 400, "#6b6467", W - kant * 2 - 30 * k); y += 15 * k; }
         }
         x.fillStyle = "#e0d6d8"; x.fillRect(kant, y + 10 * k, W - kant * 2, Math.max(1, k));
-        y = avsnitt(`Skyggene i kartet er fra ${dato(sk.date)} kl. ${hhmm(skM)}. Tallene langs solbanene er klokkeslett.${state.orient ? " Pilen viser hvilken vei balkongen vender." : ""}`, y + 30 * k, "#010102");
+        y = avsnitt(`Skyggene i kartet er fra ${dato(sk.date)} kl. ${hhmm(skM)}. Tallene langs solbanene er klokkeslett.${state.orient ? ` Pilen viser hvilken vei balkongen vender. Sol på balkongen er regnet ${horizonNow() ? "med nabobygg og trær fra Kartverkets høydedata" : "uten nabobygg og trær, som kan gi mer skygge"}.` : ""}`, y + 30 * k, "#010102");
         y = avsnitt(`Veiledende. Regnet ut for adressen av Fotostallen, ${new Date().getDate()}. ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}. Høyder på bygg og trær kan avvike.`, y + 8 * k, "#6b6467");
         // arket slutter rett under siste linje
         const ferdig = () => { const ut = document.createElement("canvas"); ut.width = W; ut.height = Math.min(cv.height, Math.round(y + 6 * k)); ut.getContext("2d").drawImage(cv, 0, 0); res(ut); };
@@ -2353,7 +2361,7 @@ function renderSunPlan() {
   const rows = [
     day.rise !== null ? `<div class="sp-facts"><div>${lucide("sunrise", 20)}<span><small>Soloppgang</small><b>${hhmm(day.rise)}</b></span></div><div>${lucide("sun", 20)}<span><small>Høyest</small><b>${hhmm(day.noon)} · ${Math.round(day.maxEl)}°</b></span></div><div>${lucide("sunset", 20)}<span><small>Solnedgang</small><b>${hhmm(day.set)}</b></span></div></div>` : "",
     state.orient ? (win.length
-      ? `<div class="sp-row">${lucide("sun", 20)}<div>Sol på <b>balkongen mot ${ORIENT_NAME[state.orient]}, ${floorNow()}. etasje</b><small>ca. ${win.join(" og ")}</small></div></div>`
+      ? `<div class="sp-row">${lucide("sun", 20)}<div>Sol på <b>balkongen mot ${ORIENT_NAME[state.orient]}, ${floorNow()}. etasje</b><small>ca. ${solTid(win)}: ${win.join(" og ")}</small></div></div>`
       : `<div class="sp-row">${lucide("sun-off", 20, "shade")}<div>Ingen direkte sol på <b>balkongen mot ${ORIENT_NAME[state.orient]}, ${floorNow()}. etasje denne dagen</b></div></div>`)
       + (hzRaw.pending ? `<div class="sp-row">${lucide("loader", 20, "shade")}<div>Henter høydedata for adressen …</div></div>` : "")
       : `<div class="sp-row">${lucide("eclipse", 20, "shade")}<div>Velg hvilken vei balkongen vender<small>Da ser du når den får sol.</small></div></div>`,
