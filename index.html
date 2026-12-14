@@ -670,6 +670,27 @@
   .sp-pin { width: 12px; height: 12px; background: var(--rod); border: 3px solid #fff; border-radius: 50% !important; box-sizing: content-box; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
   .sp-sol { width: 16px; height: 16px; border-radius: 50% !important; background: #f7b322; border: 3px solid #fff; box-sizing: content-box; box-shadow: 0 0 0 6px rgba(247, 179, 34, .28), 0 1px 4px rgba(0, 0, 0, .3); }
   .sp-sol[hidden] { display: none; }
+  .sp-dlbox { margin: 4px 0 18px; border: 1px solid var(--line); }
+  .sp-dlbox[open] { padding: 0 16px 16px; background: #fff8f9; }
+  .sp-dlbox[hidden] { display: none; }
+  .sp-dlbox summary { display: flex; align-items: center; gap: 8px; padding: 11px 14px; font-size: 13px; font-weight: 700; color: var(--svart); cursor: pointer; list-style: none; transition: background .2s var(--ease); }
+  .sp-dlbox summary::-webkit-details-marker { display: none; }
+  .sp-dlbox summary:hover { background: #fff5f6; }
+  .sp-dlbox[open] summary { margin: 0 -16px 4px; }
+  .sp-dlbox summary .ic { color: inherit; margin: 0; }
+  .sp-dlpil { margin-left: auto; transition: transform .2s var(--ease); } .sp-dlbox[open] .sp-dlpil { transform: rotate(180deg); }
+  .sp-dlq { margin: 6px 0 10px; font-weight: 400 !important; color: var(--gra) !important; font-size: 13px; font-weight: 700; color: var(--svart); }
+  .sp-dlopts { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; font-size: 13px; }
+  .sp-dlopts .inline-check { margin: 0; white-space: nowrap; }
+  .sp-dls { display: inline-flex; align-items: center; gap: 8px; }
+  .sp-dls select { padding: 4px 22px 4px 8px; border: 1px solid var(--svart); background: var(--papir); color: var(--svart); font: inherit; font-size: 12px; }
+  .sp-dlact { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 14px; }
+  .sp-dl { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 0; background: var(--svart); color: var(--papir); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: background .2s var(--ease); }
+  .sp-dl:hover { background: var(--rod); } .sp-dl:disabled { opacity: .6; cursor: default; background: var(--svart); }
+  .sp-dl .ic { color: inherit; margin: 0; }
+  .sp-dlfeil { font-size: 12px; color: #b3262c; } .sp-dlfeil[hidden] { display: none; }
+  .sp-t { font-size: 11px; font-weight: 700; line-height: 1; color: #173f8a; pointer-events: none; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+  @media (max-width: 520px) { .sp-dlopts { gap: 10px 14px; } .sp-dls { flex: 1 1 100%; justify-content: space-between; } .sp-dl { flex: 1 1 100%; justify-content: center; } }
   .sp-key { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin: 0 0 14px; font-size: 12px; color: var(--gra); }
   .sp-key i { width: 14px; height: 6px; } .sp-key i.g { background: #f0a020; } .sp-key i.v { background: var(--rod); margin-left: 12px; }
   .lazy-ic { display: block; margin: 0 0 18px; color: var(--papir); }
@@ -1735,6 +1756,7 @@ const LUCIDE = {
   "sunrise": '<path d="M12 2v8" /><path d="m4.93 10.93 1.41 1.41" /><path d="M2 18h2" /><path d="M20 18h2" /><path d="m19.07 10.93-1.41 1.41" /><path d="M22 22H2" /><path d="m8 6 4-4 4 4" /><path d="M16 18a4 4 0 0 0-8 0" />',
   "sunset-ic": '<path d="M12 10V2" /><path d="m4.93 10.93 1.41 1.41" /><path d="M2 18h2" /><path d="M20 18h2" /><path d="m19.07 10.93-1.41 1.41" /><path d="M22 22H2" /><path d="m16 6-4 4-4-4" /><path d="M16 18a4 4 0 0 0-8 0" />',
   "sun": '<circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />',
+  "download": '<path d="M12 15V3" /><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" />',
   "sunset": '<path d="M12 10V2" /><path d="m4.93 10.93 1.41 1.41" /><path d="M2 18h2" /><path d="M20 18h2" /><path d="m19.07 10.93-1.41 1.41" /><path d="M22 22H2" /><path d="m16 6-4 4-4-4" /><path d="M16 18a4 4 0 0 0-8 0" />',
 };
 const WX_LABEL = { clearsky: "Klarvær", fair: "Lettskyet", partlycloudy: "Delvis skyet", cloudy: "Skyet", fog: "Tåke",
@@ -2021,6 +2043,186 @@ function sunScene(date, g, day, m) {
 // Biblioteket hentes først når «Solforhold» åpnes med en valgt adresse. Feiler det, vises tegningen som før.
 const MAPBOX_TOKEN = "pk.eyJ1Ijoia3ZpdGJlcmciLCJhIjoiY214a2ZnbXpqMHYybDJ6cXI4OHdlaXhkNCJ9.6iHQ4q09gE_SAYFQmwk1oA", MAPBOX_VER = "v3.12.0";
 const sunMap = { state: "", el: null, map: null, ready: false, pos: "" };
+// Nedlasting av kartet: valgt dag og/eller én dag per årstid, med adresse, tidspunkt, kildetekst og «Veiledende»
+const ARSTID = [["vinter", "Vinter"], ["var", "Vår"], ["sommer", "Sommer"], ["host", "Høst"]];
+const dlValg = { dag: true, vinter: false, var: false, sommer: false, host: false, mnd: { vinter: 1, var: 4, sommer: 7, host: 9 } };
+const DLFARGE = { dag: "#d9383e", vinter: "#2f6fd0", var: "#2f9a5a", sommer: "#e8862a", host: "#9a4a2a" };
+// Solanalyse som ett ark: kompassring rundt adressen, solbane per valgt dag med klokkeslett, skygger fra byggene
+async function sunMapLastNed() {
+  const map = sunMap.map, cur = sunMap.cur, btn = $("#spDl");
+  if (!map || !sunMap.ready || !cur || sunMap.opptatt) return;
+  const g = cur.g, jobber = [];
+  if (dlValg.dag) jobber.push({ id: "dag", navn: "Valgt dag", date: cur.date });
+  for (const [id, navn] of ARSTID) if (dlValg[id]) jobber.push({ id, navn, date: `${cur.date.slice(0, 4)}-${pad(dlValg.mnd[id])}-15` });
+  if (!jobber.length) { $("#spDlFeil").hidden = false; return; }
+  sunMap.opptatt = true; btn.disabled = true; btn.lastChild.textContent = "Lager bilde …";
+  const rad = Math.PI / 180, smal = sunMap.el.clientWidth < 520, R = smal ? 80 : 170;
+  const at = (date, mm) => sunPos(new Date(`${date}T${hhmm(mm)}`).getTime(), g.lat, g.lon);
+  const grunn = (az, d) => [g.lon + d * Math.sin(az * rad) / (111320 * Math.cos(g.lat * rad)), g.lat + d * Math.cos(az * rad) / 111320];
+  jobber.forEach(j => { j.day = sunDay(j.date, g); j.farge = DLFARGE[j.id]; });
+  // skyggene vises for første valgte dag, på klokkeslettet fra tidslinjen (eller når solen står høyest, hvis den er nede da)
+  const sk = jobber[0], skM = sk.day.rise !== null && (cur.m < sk.day.rise || cur.m > sk.day.set) ? sk.day.noon : cur.m;
+  const kamera = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+  const lag = ["sol-grunn", "sol-kant", "sol-bane", "sol-na"], merker = [sunMap.pin, sunMap.sun, ...(sunMap.timer || [])].map(q => q.getElement());
+  const vis = pa => { lag.forEach(l => { try { map.setLayoutProperty(l, "visibility", pa ? "visible" : "none"); } catch (e) {} }); merker.forEach(el => { el.style.visibility = pa ? "" : "hidden"; }); };
+  const rolig = () => new Promise(r => { const t = setTimeout(r, 8000); map.once("idle", () => { clearTimeout(t); r(); }); map.triggerRepaint(); });
+  let c = null;
+  try {
+    vis(false);
+    try { map.setConfigProperty("basemap", "theme", "monochrome"); } catch (e) {}
+    const s0 = at(sk.date, skM);   // lyst, rolig lys: skyggene skal synes uten at kartet blir mørkt
+    map.setLights([
+      { id: "omgivelse", type: "ambient", properties: { color: "#ffffff", intensity: .78 } },
+      { id: "sol", type: "directional", properties: { color: "#ffffff", intensity: s0.el > 0 ? .42 : .05, direction: [s0.az, 90 - Math.max(s0.el, 1.5)], "cast-shadows": s0.el > 0, "shadow-intensity": .6, "shadow-quality": 1 } },
+    ]);
+    // ram inn slik at hele kompassringen med bokstaver står midt i bildet
+    map.jumpTo({ center: [g.lon, g.lat], pitch: 42, bearing: 0, zoom: 16.4 });
+    for (let i = 0; i < 3; i++) {
+      const bw = sunMap.el.clientWidth, bh = sunMap.el.clientHeight, ps = []; for (let a = 0; a < 360; a += 15) ps.push(map.project(grunn(a, R * 1.24)));
+      const x0 = Math.min(...ps.map(q => q.x)), x1 = Math.max(...ps.map(q => q.x)), y0 = Math.min(...ps.map(q => q.y)), y1 = Math.max(...ps.map(q => q.y));
+      map.setZoom(Math.max(15.8, Math.min(17.8, map.getZoom() + Math.log2(Math.min((bw - 16) / (x1 - x0), (bh - 16) / (y1 - y0))))));   // under 15,8 tegnes ikke byggene i 3D
+      const qs = []; for (let a = 0; a < 360; a += 15) qs.push(map.project(grunn(a, R * 1.24)));
+      map.panBy([(Math.min(...qs.map(q => q.x)) + Math.max(...qs.map(q => q.x))) / 2 - bw / 2, (Math.min(...qs.map(q => q.y)) + Math.max(...qs.map(q => q.y))) / 2 - bh / 2], { duration: 0 });
+    }
+    await rolig();
+    c = await new Promise((res, rej) => { map.once("render", () => {   // kartlerretet kan bare leses mens det tegnes
+      try {
+        const src = map.getCanvas(), box = sunMap.el.getBoundingClientRect(), k = src.width / box.width, W = src.width;
+        // kartet beskjæres til kompassringen, med plass til målestokk og logo under
+        const ys = []; for (let a = 0; a < 360; a += 10) ys.push(map.project(grunn(a, R * 1.3)).y * k);
+        const yA = Math.max(0, Math.round(Math.min(...ys) - 4 * k)), yB = Math.min(src.height, Math.round(Math.max(...ys) + 40 * k)), MH = yB - yA;
+        const fam = getComputedStyle(document.body).fontFamily, kant = 18 * k, topp = Math.round(88 * k), radh = (state.orient ? 37 : 22) * k;
+        const fot = Math.round((34 + jobber.length * (state.orient ? 37 : 22) + 150) * k);
+        const cv = document.createElement("canvas"); cv.width = W; cv.height = topp + MH + fot;
+        const x = cv.getContext("2d");
+        x.fillStyle = "#fffdfc"; x.fillRect(0, 0, cv.width, cv.height);
+        x.drawImage(src, 0, yA, W, MH, 0, topp, W, MH);
+        const P = (az, d) => { const q = map.project(grunn(az, d)); return [q.x * k, q.y * k + topp - yA]; };
+        const [cx, cy] = P(0, 0), rr = el => 1 - Math.max(0, el) / 90;
+        const sti = (pts, lukk) => { x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); if (lukk) x.closePath(); };
+        const ring = d => { const pts = []; for (let a = 0; a < 360; a += 3) pts.push(P(a, d)); return pts; };
+        const font = (px, vekt = 400) => { x.font = `${vekt} ${px * k}px ${fam}`; };
+        const halo = (t, px, py, farge) => { x.lineJoin = "round"; x.lineWidth = 3.5 * k; x.strokeStyle = "rgba(255, 253, 252, .92)"; x.strokeText(t, px, py); x.fillStyle = farge; x.fillText(t, px, py); };
+        x.save(); x.beginPath(); x.rect(0, topp, W, MH); x.clip();
+        // tones ut til hvitt utenfor kompassringen
+        x.beginPath(); x.rect(0, topp, W, MH); ring(R * 1.3).forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.closePath();
+        x.fillStyle = "rgba(255, 253, 252, .9)"; x.fill("evenodd");
+        // hjelperinger for solhøyde
+        for (const el of [30, 60]) { sti(ring(R * rr(el)), true); x.lineWidth = .8 * k; x.strokeStyle = "rgba(1, 1, 2, .22)"; x.stroke(); font(8); x.textAlign = "left"; x.textBaseline = "middle"; const [hx, hy] = P(0, R * rr(el)); halo(`${el}°`, hx + 4 * k, hy - 6 * k, "#6b6467"); }
+        // retningen balkongen vender
+        if (state.orient) {
+          const az = ORIENT[state.orient], a0 = P(az, R * .16), a1 = P(az, R * .5), v = Math.atan2(a1[1] - a0[1], a1[0] - a0[0]);
+          sti([a0, a1]); x.lineWidth = 2.6 * k; x.strokeStyle = "#010102"; x.stroke();
+          x.beginPath(); x.moveTo(a1[0] + Math.cos(v) * 9 * k, a1[1] + Math.sin(v) * 9 * k); x.lineTo(a1[0] + Math.cos(v + 2.5) * 8 * k, a1[1] + Math.sin(v + 2.5) * 8 * k); x.lineTo(a1[0] + Math.cos(v - 2.5) * 8 * k, a1[1] + Math.sin(v - 2.5) * 8 * k); x.closePath(); x.fillStyle = "#010102"; x.fill();
+        }
+        // kompassring med gradmerker
+        sti(ring(R), true); x.lineWidth = 1.2 * k; x.strokeStyle = "#010102"; x.stroke();
+        for (let a = 0; a < 360; a += 10) { const stor = a % 90 === 0, mid = a % 30 === 0; sti([P(a, R), P(a, R * (stor ? 1.07 : mid ? 1.045 : 1.02))]); x.lineWidth = (stor ? 2.2 : 1) * k; x.stroke(); }
+        x.textAlign = "center"; x.textBaseline = "middle";
+        for (let a = 0; a < 360; a += 30) {
+          const stor = a % 90 === 0, [px, py] = P(a, R * (stor ? 1.17 : 1.12));
+          font(stor ? 15 : 9, stor ? 700 : 400);
+          halo(stor ? "NØSV"[a / 90] : `${a}°`, px, py, stor ? "#010102" : "#6b6467");
+          if (a === 0) { x.beginPath(); x.moveTo(px, py - 17 * k); x.lineTo(px - 5 * k, py - 10 * k); x.lineTo(px + 5 * k, py - 10 * k); x.closePath(); x.fillStyle = "#d9383e"; x.fill(); }
+        }
+        // solbaner: stiplet langs bakken, nærmere midten jo høyere solen står
+        const sol = (px, py, r, farge) => {
+          x.strokeStyle = farge; x.lineWidth = 1.3 * k; x.setLineDash([]);
+          for (let i = 0; i < 8; i++) { const v = i * Math.PI / 4; x.beginPath(); x.moveTo(px + Math.cos(v) * (r + 2) * k, py + Math.sin(v) * (r + 2) * k); x.lineTo(px + Math.cos(v) * (r + 4.5) * k, py + Math.sin(v) * (r + 4.5) * k); x.stroke(); }
+          x.beginPath(); x.arc(px, py, r * k, 0, Math.PI * 2); x.fillStyle = farge; x.fill(); x.lineWidth = 1.2 * k; x.strokeStyle = "#fffdfc"; x.stroke();
+        };
+        for (const j of jobber) {
+          if (j.day.rise === null) continue;
+          const pts = []; for (let mm = j.day.rise; mm <= j.day.set; mm += 10) { const q = at(j.date, mm); pts.push(P(q.az, R * rr(q.el))); }
+          const sl = at(j.date, j.day.set); pts.push(P(sl.az, R));
+          sti(pts); x.setLineDash([6 * k, 4 * k]); x.lineWidth = 2 * k; x.strokeStyle = j.farge; x.stroke(); x.setLineDash([]);
+        }
+        for (const j of jobber) {
+          if (j.day.rise === null) continue;
+          const lengde = j.day.set - j.day.rise, steg = lengde > 720 ? 3 : lengde > 480 || smal ? 2 : 1;
+          for (let h = Math.ceil((j.day.rise + 25) / 60 / steg) * steg; h * 60 <= j.day.set - 25; h += steg) {
+            const q = at(j.date, h * 60), [px, py] = P(q.az, R * rr(q.el));
+            sol(px, py, 4.2, j.farge);
+            const dx = px - cx, dy = py - cy, l = Math.hypot(dx, dy) || 1;
+            font(9.5, 700); x.textAlign = "center"; x.textBaseline = "middle"; halo(pad(h), px + dx / l * 14 * k, py + dy / l * 12 * k, "#010102");
+          }
+        }
+        // retning til solen på tidspunktet skyggene gjelder for
+        const sq = at(sk.date, skM);
+        if (sq.el > 0) { const [px, py] = P(sq.az, R * rr(sq.el)); sti([[cx, cy], [px, py]]); x.lineWidth = 1.6 * k; x.strokeStyle = sk.farge; x.stroke(); sol(px, py, 6.5, sk.farge); }
+        x.beginPath(); x.arc(cx, cy, 8 * k, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill(); x.beginPath(); x.arc(cx, cy, 5.5 * k, 0, Math.PI * 2); x.fillStyle = "#d9383e"; x.fill();
+        // målestokk og kildetekst
+        const m50 = Math.abs(P(90, 25)[0] - P(270, 25)[0]), my = topp + MH - 44 * k;
+        x.fillStyle = "#010102"; x.fillRect(kant, my, m50, 2 * k); x.fillRect(kant, my - 4 * k, k, 6 * k); x.fillRect(kant + m50 - k, my - 4 * k, k, 6 * k);
+        font(9); x.textAlign = "left"; x.textBaseline = "alphabetic"; halo("50 m", kant + m50 + 6 * k, my + 3 * k, "#010102");
+        const kilde = "© Mapbox © OpenStreetMap"; font(9);
+        x.fillStyle = "#333"; x.textAlign = "right"; x.fillText(kilde, W - 8 * k, topp + MH - 8 * k);
+        x.restore();
+        // topptekst
+        x.textAlign = "left"; x.textBaseline = "alphabetic";
+        const linje = (t, px0, y, px, vekt, farge, maks) => { let st = px; font(st, vekt); const b = x.measureText(t).width; if (b > maks) { st *= maks / b; font(st, vekt); } x.fillStyle = farge; x.fillText(t, px0, y); };
+        const ori = state.orient ? `Balkong mot ${ORIENT_NAME[state.orient]}, ${floorNow()}. etasje` : "";
+        linje("SOLANALYSE", kant, 27 * k, 10, 700, "#d9383e", W - kant * 2);
+        linje($("#f_adresse").value.trim(), kant, 50 * k, smal ? 15 : 19, 700, "#010102", W - kant * 2 - (smal ? 0 : 150 * k));
+        linje([ori, "Sol og skygge gjennom året"].filter(Boolean).join(" · "), kant, 69 * k, 11, 400, "#6b6467", W - kant * 2);
+        if (!smal) { x.textAlign = "right"; linje("Fotostallen", W - kant, 27 * k, 12, 700, "#010102", 200 * k); linje("fotostallen.no", W - kant, 43 * k, 10, 400, "#6b6467", 200 * k); x.textAlign = "left"; }
+        x.fillStyle = "#010102"; x.fillRect(kant, topp - 3 * k - Math.max(1, k), W - kant * 2, Math.max(1, k));
+        const avsnitt = (t, y0, farge) => {   // brytes ved ord, returnerer y under siste linje
+          font(10); x.fillStyle = farge; let rad = "", yy = y0;
+          for (const ord of t.split(" ")) { if (rad && x.measureText(rad + " " + ord).width > W - kant * 2) { x.fillText(rad, kant, yy); yy += 15 * k; rad = ord; } else rad = rad ? rad + " " + ord : ord; }
+          x.fillText(rad, kant, yy); return yy + 15 * k;
+        };
+        // tabell: én rad per valgt dag
+        const kol = (smal ? [0, .52, .7, .87] : [0, .42, .56, .7, .86]).map(f => kant + f * (W - kant * 2)), dato = d => `${+d.slice(8)}. ${MONTHS[+d.slice(5, 7) - 1]}`;
+        let y = topp + MH + 28 * k;
+        (smal ? ["Dag", "Opp", "Ned", "Høyde"] : ["Dag", "Soloppgang", "Solnedgang", "Dagslengde", "Solhøyde"]).forEach((t, i) => linje(t.toUpperCase(), kol[i], y, 9, 400, "#6b6467", 200 * k));
+        x.fillStyle = "#010102"; x.fillRect(kant, y + 7 * k, W - kant * 2, Math.max(1, k));
+        for (const j of jobber) {
+          y += 22 * k;
+          x.setLineDash([5 * k, 3 * k]); x.beginPath(); x.moveTo(kant, y - 4 * k); x.lineTo(kant + 22 * k, y - 4 * k); x.lineWidth = 2.4 * k; x.strokeStyle = j.farge; x.stroke(); x.setLineDash([]);
+          linje(`${j.navn} · ${smal ? dato(j.date).replace(/^(\d+\. \S{3})\S*/, "$1") : dato(j.date)}`, kol[0] + 30 * k, y, 11.5, j === sk ? 700 : 400, "#010102", kol[1] - kol[0] - 36 * k);
+          const har = j.day.rise !== null;
+          linje(har ? hhmm(j.day.rise) : "–", kol[1], y, 11.5, 400, "#010102", 90 * k); linje(har ? hhmm(j.day.set) : "–", kol[2], y, 11.5, 400, "#010102", 90 * k);
+          if (!smal) linje(har ? `${Math.floor((j.day.set - j.day.rise) / 60)} t ${pad((j.day.set - j.day.rise) % 60)} min` : "–", kol[3], y, 11.5, 400, "#010102", 120 * k);
+          linje(har ? `${Math.round(j.day.maxEl)}°` : "–", kol[smal ? 3 : 4], y, 11.5, 400, "#010102", 90 * k);
+          if (state.orient) { const vin = sunWindows(j.date); linje(vin.length ? `Sol på balkongen ca. ${vin.join(" og ")}` : "Ingen direkte sol på balkongen", kol[0] + 30 * k, y + 15 * k, 10, 400, "#6b6467", W - kant * 2 - 30 * k); y += 15 * k; }
+        }
+        x.fillStyle = "#e0d6d8"; x.fillRect(kant, y + 10 * k, W - kant * 2, Math.max(1, k));
+        y = avsnitt(`Skyggene i kartet er fra ${dato(sk.date)} kl. ${hhmm(skM)}. Tallene langs solbanene er klokkeslett.${state.orient ? " Pilen viser hvilken vei balkongen vender." : ""}`, y + 30 * k, "#010102");
+        y = avsnitt(`Veiledende. Regnet ut for adressen av Fotostallen, ${new Date().getDate()}. ${MONTHS[new Date().getMonth()]} ${new Date().getFullYear()}. Høyder på bygg og trær kan avvike.`, y + 8 * k, "#6b6467");
+        // arket slutter rett under siste linje
+        const ferdig = () => { const ut = document.createElement("canvas"); ut.width = W; ut.height = Math.min(cv.height, Math.round(y + 6 * k)); ut.getContext("2d").drawImage(cv, 0, 0); res(ut); };
+        // Mapbox-logoen skal være med på kartbilder
+        const bg = getComputedStyle(sunMap.el.querySelector(".mapboxgl-ctrl-logo") || document.body).backgroundImage.match(/url\("?(.+?)"?\)$/);
+        if (!bg) { font(13, 700); x.fillStyle = "#010102"; x.fillText("mapbox", kant, topp + MH - 10 * k); return ferdig(); }
+        const logo = new Image();
+        logo.onload = () => { x.drawImage(logo, 8 * k, topp + MH - 31 * k, 88 * k, 23 * k); ferdig(); };
+        logo.onerror = ferdig;
+        logo.src = bg[1].replace(/\\"/g, '"');
+      } catch (err) { rej(err); }
+    }); map.triggerRepaint(); });
+  } catch (err) { c = null; }
+  // tilbake til kartet slik det sto
+  try { map.setConfigProperty("basemap", "theme", "default"); } catch (e) {}
+  map.jumpTo(kamera); vis(true);
+  if (c) {
+    const adr = $("#f_adresse").value.trim().toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "o").replace(/å/g, "a").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50);
+    await new Promise(r => c.toBlob(bl => {
+      if (bl) { const a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = `solanalyse-${adr}.png`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      r();
+    }, "image/png"));
+  }
+  sunMap.opptatt = false;
+  renderSunPlan();
+  if (!c && $("#spDlFeil")) { $("#spDlFeil").textContent = "Bildet lot seg ikke lage. Prøv igjen."; $("#spDlFeil").hidden = false; }
+}
+function sunMapLys(now) {
+  const map = sunMap.map, up = now.el > 0;
+  map.setLights([
+    { id: "omgivelse", type: "ambient", properties: { color: "#ffffff", intensity: up ? .42 : .22 } },
+    { id: "sol", type: "directional", properties: { color: !up ? "#8892b0" : now.el < 6 ? "#ffd3a0" : "#fff3e0", intensity: up ? .8 : .1, direction: [now.az, 90 - Math.max(now.el, 1.5)], "cast-shadows": up, "shadow-intensity": .9, "shadow-quality": 1 } },
+  ]);
+}
 function sunMapFail() {
   sunMap.state = "feil"; sunMap.ready = false;
   try { sunMap.map?.remove(); } catch (e) {}
@@ -2099,16 +2301,23 @@ function sunMapShow(date, g, day, m) {
   // ny adresse eller dato: ram inn adressen og hele solbanen
   if (sunMap.pos !== pk + date) {
     sunMap.pos = pk + date; sunMap.pin.setLngLat(c);
+    (sunMap.timer || []).forEach(q => q.remove()); sunMap.timer = [];
+    if (day.rise !== null) {
+      const h0 = Math.ceil((day.rise + 20) / 60), h1 = Math.floor((day.set - 20) / 60), hs = Math.ceil((h1 - h0 + 1) / (smal ? 5 : 9));
+      for (let h = h0; h <= h1; h += hs) {
+        const d = document.createElement("div"); d.className = "sp-t"; d.textContent = pad(h);
+        const mk = new mapboxgl.Marker({ element: d, anchor: "bottom", offset: [0, -5] }).setLngLat(pt(at(h * 60))).addTo(map);
+        try { mk.setAltitude?.(hoyde(at(h * 60))); } catch (e) {}
+        sunMap.timer.push(mk);
+      }
+    }
     const bb = new mapboxgl.LngLatBounds(c, c);
     f.forEach(x => x.geometry.coordinates.forEach(q => bb.extend(q)));
     map.fitBounds(bb, { padding: { top: smal ? 96 : 150, bottom: smal ? 28 : 56, left: smal ? 28 : 56, right: smal ? 28 : 56 }, pitch: 62, bearing: 160, maxZoom: 17, duration: 0 });
     if (map.getZoom() < 15.8) map.setZoom(15.8);   // under dette nivået tegnes ikke byggene i 3D
   }
   sunMap.sun.setLngLat(up ? pt(now) : c); sunMap.sun.getElement().hidden = !up;
-  map.setLights([
-    { id: "omgivelse", type: "ambient", properties: { color: "#ffffff", intensity: up ? .42 : .22 } },
-    { id: "sol", type: "directional", properties: { color: !up ? "#8892b0" : now.el < 6 ? "#ffd3a0" : "#fff3e0", intensity: up ? .8 : .1, direction: [now.az, 90 - Math.max(now.el, 1.5)], "cast-shadows": up, "shadow-intensity": .9, "shadow-quality": 1 } },
-  ]);
+  sunMapLys(now);
   return true;
 }
 function renderSunPlan() {
@@ -2155,7 +2364,16 @@ function renderSunPlan() {
         : '<div class="sp-miss" role="alert"><span><b>Adressen mangler.</b> Kartet med bygninger, sol og skygge vises når adressen er skrevet inn.</span><button type="button" class="btn" id="spAdr">Skriv inn adresse</button></div>'}
       <div class="sp-stage" id="spStage"><div id="spScene"></div>
       <div class="sp-scrub"><button type="button" class="sp-play" id="spPlay" aria-label="Spill av dagen"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="pl" d="M3 1.5v11l9-5.5z"/><path class="pa" d="M3 2h3v10H3zM8 2h3v10H8z"/></svg></button><span id="spClock"></span><div class="sp-line"><i class="sp-track" style="${bands}"></i><input type="range" id="spRange" min="${lo}" max="${hi}" step="5" value="${Math.max(lo, Math.min(hi, sunScrub.m))}" aria-label="Tidspunkt"><div class="sp-ticks" aria-hidden="true">${ticks}</div></div><button type="button" class="sp-nu" id="spNu" title="Klokken nå">Nå</button></div></div>
-      <p class="sp-key">${lucide("sunset", 16)}Lav sol${state.time ? '<i class="v"></i>Valgt tid' : ""}</p></div>
+      <p class="sp-key">${lucide("sunset", 16)}Lav sol${state.time ? '<i class="v"></i>Valgt tid' : ""}</p>
+      <details class="sp-dlbox" id="spDlBox"${dlValg.apen ? " open" : ""} hidden>
+        <summary>${lucide("download", 16)}<span>Last ned solkart?</span><svg class="sp-dlpil" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+        <p class="sp-dlq" id="spDlQ">Ønsker du å laste ned for vinter, vår, sommer og høst? Alle valgte dager tegnes i samme solanalyse.</p>
+        <div class="sp-dlopts" role="group" aria-labelledby="spDlQ">
+          <label class="inline-check"><input type="checkbox" data-dl="dag"${dlValg.dag ? " checked" : ""}> Valgt dag <span class="o">(${fmtDate(date).replace(/^\S+ /, "")})</span></label>
+          ${ARSTID.map(([id, navn]) => `<span class="sp-dls"><label class="inline-check"><input type="checkbox" data-dl="${id}"${dlValg[id] ? " checked" : ""}> ${navn}</label><select data-dlm="${id}" aria-label="Måned for ${navn.toLowerCase()}">${MONTHS.map((mn, i) => `<option value="${i + 1}"${dlValg.mnd[id] === i + 1 ? " selected" : ""}>${mn}</option>`).join("")}</select></span>`).join("")}
+        </div>
+        <div class="sp-dlact"><button type="button" class="sp-dl" id="spDl">${lucide("download", 14)}<span>Last ned bilde</span></button><span class="sp-dlfeil" id="spDlFeil" role="alert" hidden>Velg minst én dag.</span></div>
+      </details></div>
     <div class="sp-list"><div class="sp-now" id="spNow"></div>${rows}
       <p class="sp-note"><span>${hz ? "Regnet ut fra Kartverkets høydedata for adressen (bygg og trær). Løvtrær slipper gjennom mer lys om vinteren. Veiledende: nye bygg, stillas og annet foran som ikke er i dataene, kan likevel gi skygge." + (winOpen.join() !== win.join() ? ` Uten nabobygg og trær ville balkongen hatt sol ${winOpen.length ? "ca. " + winOpen.join(" og ") : "–"}.` : "") : sunMap.state === "klar" && geo ? "Veiledende. Skyggene i kartet kommer fra byggene i kartgrunnlaget. Høyder kan mangle, og trærne er omtrentlige." : "Veiledende, regnet ut fra solens gang. Bygninger, trær og terreng foran kan gi skygge selv om solen står riktig."}</span></p></div>`;
   const draw = () => {
@@ -2166,6 +2384,8 @@ function renderSunPlan() {
     if (!kart) $("#spScene").innerHTML = !geo ? "" : sunMap.state === "feil" ? sunScene(date, g, day, m) : '<div class="sp-map sp-wait">Laster kart …</div>';
     $("#spStage").hidden = !geo; $("#spNow").hidden = !geo; if ($(".sp-key")) $(".sp-key").hidden = !geo;
     $("#spStage").classList.toggle("kart", kart);
+    $("#spDlBox").hidden = !kart;
+    sunMap.cur = { date, g, day, m };
     $("#spClock").textContent = hhmm(m);
     $("#spRange").style.setProperty("--p", `${(m - lo) / Math.max(1, hi - lo) * 100}%`);
     const inSlot = state.time && m >= keyMin(state.time) && m < keyMin(state.time) + jobMinutes();
@@ -2184,6 +2404,14 @@ function renderSunPlan() {
     setTimeout(() => { if (sunScrub.anim === token && sunScrub.m !== to) { sunScrub.m = to; setRange(to); draw(); } }, dur + 80);   // i tilfelle nettleseren pauser animasjonen
   } else draw();
   $("#spRange").addEventListener("input", e => { sunScrub.anim++; sunScrub.m = +e.target.value; draw(); });
+  $("#spDl").addEventListener("click", sunMapLastNed);
+  $("#spDlBox").addEventListener("toggle", e => { dlValg.apen = e.currentTarget.open; });
+  $("#spDlBox").addEventListener("change", e => {
+    const t = e.target;
+    if (t.dataset.dl) dlValg[t.dataset.dl] = t.checked;
+    if (t.dataset.dlm) { dlValg.mnd[t.dataset.dlm] = +t.value; dlValg[t.dataset.dlm] = true; $(`[data-dl="${t.dataset.dlm}"]`).checked = true; }   // bytter du måned, vil du ha den med
+    $("#spDlFeil").hidden = true;
+  });
   $("#spOpp")?.addEventListener("click", async e => { e.currentTarget.disabled = true; e.currentTarget.textContent = "Henter kart …"; await finnAdresse(); });
   $("#spAdr")?.addEventListener("click", () => { const a = $("#f_adresse"); a.scrollIntoView({ block: "center", behavior: "smooth" }); a.focus({ preventScroll: true }); });
   $("#spNu").addEventListener("click", () => {
