@@ -2016,7 +2016,7 @@ function sunMapStart() {
     scene.replaceChildren(el);
     const map = sunMap.map = new mapboxgl.Map({
       container: el, style: "mapbox://styles/mapbox/standard",
-      config: { basemap: { showPointOfInterestLabels: false, showTransitLabels: false, showRoadLabels: false } },
+      config: { basemap: { showPointOfInterestLabels: false, showTransitLabels: false, showRoadLabels: false, show3dTrees: true, show3dFacades: true } },
       center: [geo.lon, geo.lat], zoom: 16.6, pitch: 62, bearing: 160, cooperativeGestures: true, language: "nb",
     });
     map.addControl(new mapboxgl.NavigationControl({ visualizePitch: true }), "top-right");
@@ -2082,8 +2082,8 @@ function sunMapShow(date, g, day, m) {
   }
   sunMap.sun.setLngLat(up ? pt(now) : c); sunMap.sun.getElement().hidden = !up;
   map.setLights([
-    { id: "omgivelse", type: "ambient", properties: { color: "#ffffff", intensity: up ? .6 : .22 } },
-    { id: "sol", type: "directional", properties: { color: !up ? "#8892b0" : now.el < 6 ? "#ffd3a0" : "#fff3e0", intensity: up ? .62 : .1, direction: [now.az, 90 - Math.max(now.el, 1.5)], "cast-shadows": up, "shadow-intensity": .55 } },
+    { id: "omgivelse", type: "ambient", properties: { color: "#ffffff", intensity: up ? .42 : .22 } },
+    { id: "sol", type: "directional", properties: { color: !up ? "#8892b0" : now.el < 6 ? "#ffd3a0" : "#fff3e0", intensity: up ? .8 : .1, direction: [now.az, 90 - Math.max(now.el, 1.5)], "cast-shadows": up, "shadow-intensity": .9, "shadow-quality": 1 } },
   ]);
   return true;
 }
@@ -2131,7 +2131,7 @@ function renderSunPlan() {
       <div class="sp-scrub"><button type="button" class="sp-play" id="spPlay" aria-label="Spill av dagen"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="pl" d="M3 1.5v11l9-5.5z"/><path class="pa" d="M3 2h3v10H3zM8 2h3v10H8z"/></svg></button><span id="spClock"></span><div class="sp-line"><i class="sp-track" style="${bands}"></i><input type="range" id="spRange" min="${lo}" max="${hi}" step="5" value="${Math.max(lo, Math.min(hi, sunScrub.m))}" aria-label="Tidspunkt"><div class="sp-ticks" aria-hidden="true">${ticks}</div></div><button type="button" class="sp-nu" id="spNu" title="Klokken nå">Nå</button></div></div>
       <p class="sp-key">${lucide("sunset", 16)}Lav sol${state.time ? '<i class="v"></i>Valgt tid' : ""}</p></div>
     <div class="sp-list"><div class="sp-now" id="spNow"></div>${rows}
-      <p class="sp-note"><span>${hz ? "Regnet ut fra Kartverkets høydedata for adressen (bygg og trær). Løvtrær slipper gjennom mer lys om vinteren. Veiledende: nye bygg, stillas og annet foran som ikke er i dataene, kan likevel gi skygge." + (winOpen.join() !== win.join() ? ` Uten nabobygg og trær ville balkongen hatt sol ${winOpen.length ? "ca. " + winOpen.join(" og ") : "–"}.` : "") : sunMap.state === "klar" && geo ? "Veiledende. Skyggene i kartet kommer fra byggene i kartgrunnlaget. Høyder kan mangle, og trær er ikke med." : "Veiledende, regnet ut fra solens gang. Bygninger, trær og terreng foran kan gi skygge selv om solen står riktig."}</span></p></div>`;
+      <p class="sp-note"><span>${hz ? "Regnet ut fra Kartverkets høydedata for adressen (bygg og trær). Løvtrær slipper gjennom mer lys om vinteren. Veiledende: nye bygg, stillas og annet foran som ikke er i dataene, kan likevel gi skygge." + (winOpen.join() !== win.join() ? ` Uten nabobygg og trær ville balkongen hatt sol ${winOpen.length ? "ca. " + winOpen.join(" og ") : "–"}.` : "") : sunMap.state === "klar" && geo ? "Veiledende. Skyggene i kartet kommer fra byggene i kartgrunnlaget. Høyder kan mangle, og trærne er omtrentlige." : "Veiledende, regnet ut fra solens gang. Bygninger, trær og terreng foran kan gi skygge selv om solen står riktig."}</span></p></div>`;
   const draw = () => {
     const m = sunScrub.m, now = sunPos(new Date(`${date}T${hhmm(m)}`).getTime(), g.lat, g.lon), up = now.el > 0;
     const sunNow = state.orient && up && sunOnFacade(date, hhmm(m));
