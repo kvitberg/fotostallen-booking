@@ -4,8 +4,11 @@
 //  2. Henter køen med nye bookinger fra Apps Script-en og legger hver booking inn i fotografens egen
 //     kalender. For «første ledige» velges første fotograf som er ledig på tidspunktet. Kan kalenderen
 //     ikke skrives til, havner bookingen i Scotts kalender med beskjed om hvem den var til.
-//  3. Sender bare hvilke luker som er ledige (masker) til Apps Script-en.
-//     Titler, adresser og andre detaljer fra kalenderne forlater aldri Macen.
+//  3. Sender hvilke luker som er ledige (masker) til Apps Script-en, og når hver fotograf er opptatt
+//     (bare tidene, til kræsj-sjekken i bekreftelsesappen). For enkeltavtaler i fotografens hovedkalender
+//     sendes også filnavnet (en tilfeldig ID) og tittelen, så fotografen ser hvilken avtale som skal byttes ut
+//     (Scott ba om titlene 27.12.2026). Adresser, notater og andre detaljer fra kalenderne forlater aldri Macen,
+//     og heller ikke titler fra andre kalendere enn hovedkalenderen.
 //
 // Bruker samme iCloud-tilgang som fakturaroboten (ICLOUD_BRUKER/ICLOUD_APP_PASSORD i dens .env.local).
 //
@@ -26,7 +29,7 @@ const DRY = process.argv.includes("--dry");
 // Samme kode som Apps Script-en kjører: ICS-tolking, masker og bookingfil.
 const mod = { exports: {} };
 new Function("module", readFileSync(join(here, "..", "apps-script", "Code.gs"), "utf8"))(mod);
-const { busyFromIcs, buildMasks, bookingIcs, pickFree, computeSlots, slotStart, bookingRef, zonedToUtc, ymd, addDays, fmtYmd, CONFIG, ANY } = mod.exports;
+const { busyFromIcs, singleEvents, buildMasks, packBusy, packEvents, bookingIcs, bookingTitle, pickFree, computeSlots, slotStart, bookingRef, zonedToUtc, ymd, addDays, fmtYmd, CONFIG, ANY } = mod.exports;
 
 function readEnv(path) {
   if (!existsSync(path)) return {};
@@ -122,13 +125,17 @@ const fromMs = zonedToUtc(ymd(start), 0, 0, CONFIG.TZ);
 const toMs = zonedToUtc(addDays(ymd(start), days), 0, 0, CONFIG.TZ);
 const range = { start: new Date(fromMs).toISOString(), end: new Date(toMs).toISOString() };
 
-async function icsText(calendar) {
-  const objects = await client.fetchCalendarObjects({ calendar, timeRange: range });
-  return objects.map(o => o.data || "").join("\n");
+async function kalenderobjekter(calendar) {
+  return client.fetchCalendarObjects({ calendar, timeRange: range });
 }
 
 // 1) Opptatt per fotograf. Bookinger legges i hovedkalenderen, men alle kalenderne til fotografen teller som opptatt.
+// «busy» har reisevei rundt avtaler utenfor Oslo og gir lukene på bookingsiden. «tider» er de faktiske tidene,
+// som bekreftelsesappen bruker til å si fra om kræsj. «hendelser» er enkeltavtalene i hovedkalenderen med filnavn
+// og tittel, så bekreftelsesappen kan vise dem og bytte ut en avtale som ligger der fra før.
 const busy = {};
+const tider = {};
+const hendelser = {};
 const cals = {};
 const missing = [];
 for (const [pid, name] of Object.entries(CONFIG.ICLOUD_CALENDARS)) {
@@ -136,7 +143,12 @@ for (const [pid, name] of Object.entries(CONFIG.ICLOUD_CALENDARS)) {
     const cal = byName(navn);
     if (!cal) { missing.push(navn); continue; }
     if (navn === name) cals[pid] = cal;
-    (busy[pid] = busy[pid] || []).push(...busyFromIcs(await icsText(cal), fromMs, toMs));
+    const objekter = await kalenderobjekter(cal);
+    const tekst = objekter.map(o => o.data || "").join("\n");
+    (busy[pid] = busy[pid] || []).push(...busyFromIcs(tekst, fromMs, toMs));
+    (tider[pid] = tider[pid] || []).push(...busyFromIcs(tekst, fromMs, toMs, null, true));
+    // Bare hovedkalenderen: det er den bekreftelsesappen skriver til
+    if (navn === name) hendelser[pid] = singleEvents(objekter, fromMs, toMs);
   }
 }
 if (missing.length) log(`Fant ikke kalender: ${missing.join(", ")} (oppdrag derfra teller ikke som opptatt).`);
@@ -164,7 +176,10 @@ if (!DRY) {
       // Varsle bare når avtalen faktisk ble lagt inn nå (412 = allerede lagt inn og varslet tidligere).
       if (res.ok && VARSEL) { await varsle(q, target); await bekreft(q, target); }
       const s = slotStart(ymd(q.date), q.time);
-      (busy[target] = busy[target] || []).push({ start: s, end: s + (q.duration || CONFIG.DURATION_MIN) * 60e3 });
+      const ny = { start: s, end: s + (q.duration || CONFIG.DURATION_MIN) * 60e3 };
+      (busy[target] = busy[target] || []).push(ny);
+      (tider[target] = tider[target] || []).push(ny);
+      (hendelser[target] = hendelser[target] || []).push([Math.floor(ny.start / 60e3), Math.ceil(ny.end / 60e3), `${q.id}.ics`, bookingTitle(q)]);
       log(`Booking ${q.date} kl. ${q.time} lagt i «${cals[target].displayName}».`);
     } else {
       log(`Kunne ikke legge inn booking ${q.id} (${q.date} ${q.time}): iCloud svarte ${res.status}. Prøver igjen neste gang.`);
@@ -174,6 +189,10 @@ if (!DRY) {
 }
 
 const free = buildMasks(busy, start, days);
+// Minutter siden 1970, så listen blir kort. Fotografer uten kalender er ikke med, og regnes som ikke sjekket.
+const minutter = { from: Math.floor(fromMs / 60e3), to: Math.floor(toMs / 60e3), periods: {} };
+for (const [pid, liste] of Object.entries(tider)) minutter.periods[pid] = liste.map(p => [Math.floor(p.start / 60e3), Math.ceil(p.end / 60e3)]);
+minutter.events = hendelser;
 
 if (DRY) {
   const to = fmtYmd(addDays(ymd(start), 13));
@@ -186,7 +205,15 @@ if (DRY) {
     const periods = pid === ANY ? "minst én ledig" : busy[pid] ? `${busy[pid].length} opptatte perioder i vinduet` : "ingen kalender";
     log(`  ${label.padEnd(24)} ${String(n).padStart(3)} ledige   (${periods})`);
   }
+  log(`Tider til kræsj-sjekken (bare klokkeslett). En egenskap rommer 9000 tegn:`);
+  for (const [pid, liste] of Object.entries(minutter.periods)) {
+    const pakket = JSON.parse(packBusy(liste, minutter.from, minutter.to, Date.now()));
+    const dager = Math.round((pakket.t - pakket.f) / 1440);
+    log(`  ${CONFIG.PHOTOGRAPHERS[pid].padEnd(24)} ${String(pakket.p.length).padStart(3)} tider, ${String(JSON.stringify(pakket).length).padStart(4)} tegn, rekker ${dager} dager fram`);
+    const bytt = JSON.parse(packEvents(hendelser[pid], minutter.from, minutter.to, Date.now()));
+    log(`  ${"".padEnd(24)} ${String(bytt.e.length).padStart(3)} av ${(hendelser[pid] || []).length} enkeltavtaler kan byttes ut, ${String(JSON.stringify(bytt).length).padStart(4)} tegn, rekker ${Math.round((bytt.t - bytt.f) / 1440)} dager fram`);
+  }
 } else {
-  await post({ action: "sync", data: { v: 2, start, free } });
+  await post({ action: "sync", data: { v: 2, start, free, busy: minutter } });
   log(`Synket ledighet for ${Object.keys(busy).length} fotografer (${days} dager).`);
 }

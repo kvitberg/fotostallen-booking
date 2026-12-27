@@ -14,9 +14,16 @@
  *  - Synkjobben henter køen, legger hver booking inn i fotografens egen iCloud-kalender (for «første
  *    ledige» velges en fotograf som er ledig), og kvitterer med action=ack. Fakturaroboten ser bookingen
  *    som et oppdrag med ukjent tittelformat, så den havner i Sjekk til tittelen får vanlig format.
+ *  - Synkjobben sender også når hver fotograf er opptatt (bare tider, ingen titler eller adresser). Bekreftelsesappen
+ *    spør POST { action: "busy", token, calendar, date } og får dagens opptatte tider, så den kan varsle om kræsj.
+ *    For enkeltavtaler i fotografens hovedkalender sendes også filnavnet (en tilfeldig ID) og tittelen, så
+ *    bekreftelsesappen kan vise avtalene og bytte ut en som ligger der fra før i stedet for å legge oppdraget
+ *    inn dobbelt. Titlene ligger i skriptegenskapene her og gis bare ut med BUSY_TOKEN, til fotografens egen kalender.
  *
  * Skriptegenskaper (Prosjektinnstillinger → Skriptegenskaper):
  *   SYNC_TOKEN = hemmelig nøkkel som synkjobben bruker (står i synk/.env på Macen)
+ *   BUSY_TOKEN = hemmelig kode som bekreftelsesappen bruker (samme som OPPTATT_KODE der). Uten den svarer «busy» ingen.
+ *                Bekreftelsesappen lager koden selv og gir den hit én gang (POST { action: "pair", token }), se pairBusy.
  */
 
 const CONFIG = {
@@ -31,6 +38,13 @@ const CONFIG = {
   MAX_RANGE_DAYS: 62,
   SYNC_DAYS: 120,
   MAX_BOOKINGS_PER_HOUR: 15,
+  // Forespørsler om andre oppdrag enn bolig (portrett, film, bryllup …) sendes som e-post hit. Svar går rett til kunden.
+  CONTACT_TO: "kontakt@fotostallen.no",
+  MAX_CONTACTS_PER_HOUR: 20,
+  CONTACT_TYPES: {
+    interior: "Interiør og arkitektur", portrett: "Portrett", film: "Film",
+    reklame: "Reklame og merkevare", bryllup: "Bryllup", annet: "Noe annet",
+  },
   PHOTOGRAPHERS: {
     glenn: "Glenn Pettersen",
     lars: "Lars Petter Skillestad",
@@ -94,6 +108,10 @@ function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, error: "bad_json" }); }
   if (body.action === "book") return book(body);
+  if (body.action === "busy") return busyDay(body);
+  if (body.action === "contact") return contact(body);
+  if (body.action === "events") return busyEvents(body, Date.now());
+  if (body.action === "pair") return pairBusy(body, Date.now());
   if (body.action === "sync" || body.action === "ack") {
     const token = PropertiesService.getScriptProperties().getProperty("SYNC_TOKEN");
     if (!token || body.token !== token) return json({ ok: false, error: "unauthorized" });
@@ -159,9 +177,74 @@ function sync(b) {
   const d = b.data;
   if (d) {
     if (d.v !== 2 || !isDate(d.start) || typeof d.free !== "object") return json({ ok: false, error: "bad_data" });
-    PropertiesService.getScriptProperties().setProperty("STORE", JSON.stringify({ v: 2, updated: Date.now(), start: d.start, free: d.free }));
+    const props = { STORE: JSON.stringify({ v: 2, updated: Date.now(), start: d.start, free: d.free }) };
+    // Når fotografene er opptatt (bare tider), til kræsj-sjekken i bekreftelsesappen. Én egenskap per fotograf.
+    const bz = d.busy;
+    if (bz && Number.isFinite(bz.from) && Number.isFinite(bz.to) && bz.periods && typeof bz.periods === "object") {
+      const now = Date.now();
+      Object.keys(CONFIG.PHOTOGRAPHERS).forEach(pid => {
+        if (!Array.isArray(bz.periods[pid])) return;
+        props["BUSY_" + pid] = packBusy(bz.periods[pid], bz.from, bz.to, now);
+        // Enkeltavtalene i hovedkalenderen med filnavn og tittel. Skrives alltid sammen med tidene (tom fra en eldre synkjobb),
+        // og med samme tidspunkt, så de to aldri er fra hver sin lesing av kalenderen.
+        props["EVENTS_" + pid] = packEvents(bz.events && bz.events[pid], bz.from, bz.to, now);
+      });
+    }
+    PropertiesService.getScriptProperties().setProperties(props);
   }
   return json({ ok: true, queue: readQueue() });
+}
+
+/**
+ * Bekreftelsesappen spør når en fotograf er opptatt en dag, bare med riktig kode (BUSY_TOKEN). Svaret er klokkeslett
+ * (periods), og for enkeltavtaler i hovedkalenderen også filnavnet (events), så appen kan bytte ut en avtale.
+ */
+function busyDay(b) {
+  try {
+    const props = PropertiesService.getScriptProperties(), token = props.getProperty("BUSY_TOKEN");
+    if (!token || typeof b.token !== "string" || b.token !== token) return json({ ok: false, error: "unauthorized" });
+    const pid = Object.keys(CONFIG.ICLOUD_CALENDARS).find(k => CONFIG.ICLOUD_CALENDARS[k] === b.calendar);
+    if (!pid) return json({ ok: false, error: "unknown_calendar" });
+    if (!isDate(b.date)) return json({ ok: false, error: "bad_date" });
+    const raw = props.getProperty("BUSY_" + pid);
+    const packed = raw ? JSON.parse(raw) : null;
+    // Avtalene som kan byttes ut gjelder bare når de er fra samme lesing som tidene
+    let events = null;
+    try {
+      const ev = JSON.parse(props.getProperty("EVENTS_" + pid) || "null");
+      if (ev && packed && ev.o === packed.o) events = eventsOfDay(ev, b.date);
+    } catch (err) { events = null; }
+    return json({ ok: true, updated: packed ? packed.o : null, periods: busyOfDay(packed, b.date), events });
+  } catch (err) {
+    console.error(err);
+    return json({ ok: false, error: "server" });
+  }
+}
+
+// Fristen for å koble til bekreftelsesappen. Etter den tar appen ikke imot noen ny kode, uansett.
+const PAIR_UNTIL = "2026-12-28T23:00:00Z";
+
+/**
+ * Én gang: bekreftelsesappen lager koden selv og gir den hit, så ingen trenger å se eller skrive den.
+ * Koden tas bare imot når BUSY_TOKEN mangler, og bare fram til PAIR_UNTIL. Kommer samme kode en gang til,
+ * er svaret ja (da kom ikke svaret fram forrige gang). Koden skrives aldri i loggen.
+ */
+function pairBusy(b, nowMs) {
+  if (typeof b.token !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(b.token)) return json({ ok: false, error: "bad_token" });
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const props = PropertiesService.getScriptProperties(), old = props.getProperty("BUSY_TOKEN");
+    if (old) return json(old === b.token ? { ok: true } : { ok: false, error: "already_paired" });
+    if (!(nowMs < Date.parse(PAIR_UNTIL))) return json({ ok: false, error: "closed" });
+    props.setProperty("BUSY_TOKEN", b.token);
+    return json({ ok: true });
+  } catch (err) {
+    console.error("Koblingen til bekreftelsesappen feilet.");
+    return json({ ok: false, error: "server" });
+  } finally {
+    try { lock.releaseLock(); } catch (err) {}
+  }
 }
 
 /** Synkjobben kvitterer for bookinger som er lagt inn i iCloud. */
@@ -188,6 +271,176 @@ function readQueue() {
 }
 function writeQueue(q) {
   PropertiesService.getScriptProperties().setProperty("QUEUE", JSON.stringify(q));
+}
+
+/* ---------- Opptatte tider til bekreftelsesappen (ren JavaScript, testes med node) ---------- */
+
+const BUSY_MAX_CHARS = 8000; // én skriptegenskap rommer 9 kB
+
+/**
+ * Pakker opptatte perioder ([start, slutt] i minutter siden 1970) til teksten som lagres for én fotograf:
+ * { o: oppdatert (ms), f: fra, t: til, p: [[minutter etter f, varighet], …] }.
+ * Blir den for lang for én egenskap, kuttes de fjerneste periodene, og «t» sier hvor langt listen rekker.
+ */
+function packBusy(periods, fromMin, toMin, nowMs, maxChars) {
+  const max = maxChars || BUSY_MAX_CHARS;
+  const p = (periods || [])
+    .filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[1] > x[0] && x[1] > fromMin && x[0] < toMin)
+    .map(x => [Math.floor(x[0]), Math.ceil(x[1])])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  let to = toMin;
+  const text = () => JSON.stringify({ o: nowMs, f: fromMin, t: to, p: p.map(x => [x[0] - fromMin, x[1] - x[0]]) });
+  let out = text();
+  while (out.length > max && p.length) {
+    // Alt som starter fra og med den siste perioden er ukjent etter kuttet
+    to = p[p.length - 1][0];
+    while (p.length && p[p.length - 1][0] >= to) p.pop();
+    out = text();
+  }
+  return out;
+}
+
+/**
+ * Periodene som berører en dag (norsk tid), som klokkeslett: [["09:00", "10:30"], …]. En periode som går over midnatt
+ * kuttes til «00:00» og «24:00». null når dagen er utenfor det synkjobben har lest.
+ */
+function busyOfDay(packed, date) {
+  if (!packed || !Array.isArray(packed.p) || !isDate(date)) return null;
+  const d = ymd(date);
+  const from = zonedToUtc(d, 0, 0, CONFIG.TZ) / 60e3, to = zonedToUtc(addDays(d, 1), 0, 0, CONFIG.TZ) / 60e3;
+  if (from < packed.f || to > packed.t) return null;
+  const clock = min => { const t = new Date(min * 60e3 + tzOffsetMs(min * 60e3, CONFIG.TZ)); return `${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`; };
+  return packed.p
+    .map(x => [packed.f + x[0], packed.f + x[0] + x[1]])
+    .filter(x => x[1] > from && x[0] < to)
+    .map(x => [x[0] <= from ? "00:00" : clock(x[0]), x[1] >= to ? "24:00" : clock(x[1])]);
+}
+
+/* ---------- Avtaler bekreftelsesappen kan bytte ut (ren JavaScript, testes med node) ---------- */
+
+const EVENT_FILE = /^[A-Za-z0-9_-]{1,80}\.ics$/;
+const EVENTS_MAX_CHARS = 8000; // regnet i byte, siden titler kan ha æøå: én skriptegenskap rommer 9 kB
+const EVENT_TITLE_MAX = 60;
+
+/** Tittelen på en avtale, slik den vises i bekreftelsesappen: én linje, høyst 60 tegn. Scott ba om titlene 27.12.2026. */
+function eventTitle(s) {
+  if (typeof s !== "string") return "";
+  const t = Array.from(s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim());
+  return (t.length > EVENT_TITLE_MAX ? t.slice(0, EVENT_TITLE_MAX - 1).join("").trim() + "…" : t.join(""));
+}
+
+/** Hvor mange byte teksten tar som UTF-8 (et tegn utenfor grunnplanet regnes litt for høyt, aldri for lavt). */
+function utf8Len(s) {
+  let n = 0;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); n += c < 0x80 ? 1 : c < 0x800 ? 2 : 3; }
+  return n;
+}
+
+/** Filnavnet til en avtale i kalenderen (siste ledd i adressen), eller "" når det ikke er et enkelt, trygt navn. */
+function eventFile(url) {
+  let name = String(url || "").split(/[?#]/)[0].split("/").pop();
+  try { name = decodeURIComponent(name); } catch (err) { return ""; }
+  return EVENT_FILE.test(name) ? name : "";
+}
+
+/**
+ * Avtalene som kan byttes ut: [[start, slutt, filnavn], …] i minutter siden 1970. objects er kalenderobjektene slik
+ * synkjobben leser dem ({ url, data }). Bare enkeltavtaler på høyst ett døgn er med (også heldagsavtaler og avtaler
+ * som ikke sperrer tiden, for slik legger fotografene ofte inn et oppdrag for hånd): ikke gjentakende, ikke avlyste,
+ * og bare når filen inneholder nøyaktig én avtale. Ingenting annet enn tidene og filnavnet tas med.
+ */
+function singleEvents(objects, fromMs, toMs) {
+  const out = [];
+  (objects || []).forEach(o => {
+    const file = eventFile(o && o.url);
+    if (!file) return;
+    try {
+      const evs = parseIcs(String(o.data || ""));
+      if (evs.length !== 1) return;
+      const ev = evs[0];
+      if (!ev.dtstart || ev.rrule || ev.recurrenceId || ev.status === "CANCELLED") return;
+      const iv = expandEvent(ev, fromMs, toMs);
+      if (iv.length === 1 && iv[0].end - iv[0].start <= 24 * 3600e3) out.push([Math.floor(iv[0].start / 60e3), Math.ceil(iv[0].end / 60e3), file, eventTitle(ev.summary)]);
+    } catch (err) { /* en avtale som ikke lar seg lese, kan ikke byttes ut */ }
+  });
+  return out;
+}
+
+/**
+ * Pakker avtalene for én fotograf: { o: oppdatert (ms), f: fra, t: til, e: [[minutter etter f, varighet, filnavn], …] }.
+ * Blir teksten for lang, kuttes de fjerneste, og «t» sier hvor langt listen rekker (som i packBusy).
+ */
+function packEvents(events, fromMin, toMin, nowMs, maxChars) {
+  const max = maxChars || EVENTS_MAX_CHARS;
+  const e = (Array.isArray(events) ? events : [])
+    .filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[1] > x[0] && x[1] > fromMin && x[0] < toMin
+      && typeof x[2] === "string" && EVENT_FILE.test(x[2]))
+    .map(x => [Math.floor(x[0]), Math.ceil(x[1]), x[2], eventTitle(x[3])])
+    .sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+  let to = toMin;
+  // Tittelen er fjerde ledd, og står bare der når avtalen har en
+  const text = () => JSON.stringify({ o: nowMs, f: fromMin, t: to, e: e.map(x => x[3] ? [x[0] - fromMin, x[1] - x[0], x[2], x[3]] : [x[0] - fromMin, x[1] - x[0], x[2]]) });
+  let out = text();
+  while (utf8Len(out) > max && e.length) {
+    to = e[e.length - 1][0];
+    while (e.length && e[e.length - 1][0] >= to) e.pop();
+    out = text();
+  }
+  return out;
+}
+
+/** Avtalene som kan byttes ut en dag: [["09:00", "10:00", filnavn], …], med samme klokkeslett som busyOfDay gir. null = ikke kjent. */
+// Enkeltavtalene som ikke er over ennå, de neste dagene: [dato, start, slutt, filnavn] i norsk tid, i rekkefølge.
+// For «Oppdater kalenderhendelse» i bekreftelsesappen, der fotografen velger avtalen oppdraget ligger i fra før.
+// Tider, filnavn og tittel (aldri adresser eller notater). En avtale som går over midnatt, står på dagen den starter
+const EVENTS_AHEAD_DAYS = 45, EVENTS_AHEAD_MAX = 80;
+function eventsAhead(packed, nowMs, days) {
+  if (!packed || !Array.isArray(packed.e) || !Number.isFinite(packed.f) || !Number.isFinite(nowMs)) return null;
+  const local = min => new Date(min * 60e3 + tzOffsetMs(min * 60e3, CONFIG.TZ));
+  const date = t => `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+  const clock = t => `${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`;
+  const nowMin = nowMs / 60e3, untilMin = nowMin + (days || EVENTS_AHEAD_DAYS) * 1440, seen = {};
+  return packed.e
+    .filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && x[1] > 0 && typeof x[2] === "string" && EVENT_FILE.test(x[2]))
+    .map(x => [packed.f + x[0], packed.f + x[0] + x[1], x[2], eventTitle(x[3])])
+    .filter(x => {
+      if (!(x[1] > nowMin && x[0] < untilMin) || seen[x[2]]) return false;
+      seen[x[2]] = true;
+      return true;
+    })
+    .slice(0, EVENTS_AHEAD_MAX)
+    .map(x => { const a = local(x[0]), b = local(x[1]); return [date(a), clock(a), date(b) === date(a) ? clock(b) : "24:00", x[2], x[3]]; });
+}
+// «events»: de kommende avtalene til én fotograf, med samme kode og samme regler som «busy»
+function busyEvents(b, nowMs) {
+  try {
+    const props = PropertiesService.getScriptProperties(), token = props.getProperty("BUSY_TOKEN");
+    if (!token || typeof b.token !== "string" || b.token !== token) return json({ ok: false, error: "unauthorized" });
+    const pid = Object.keys(CONFIG.ICLOUD_CALENDARS).find(k => CONFIG.ICLOUD_CALENDARS[k] === b.calendar);
+    if (!pid) return json({ ok: false, error: "unknown_calendar" });
+    const packed = JSON.parse(props.getProperty("BUSY_" + pid) || "null");
+    let events = null;
+    try {
+      const ev = JSON.parse(props.getProperty("EVENTS_" + pid) || "null");
+      if (ev && packed && ev.o === packed.o) events = eventsAhead(ev, nowMs, EVENTS_AHEAD_DAYS);
+    } catch (err) { events = null; }
+    return json({ ok: true, updated: packed ? packed.o : null, events });
+  } catch (err) {
+    console.error(err);
+    return json({ ok: false, error: "server" });
+  }
+}
+function eventsOfDay(packed, date) {
+  if (!packed || !Array.isArray(packed.e) || !isDate(date)) return null;
+  const d = ymd(date);
+  const from = zonedToUtc(d, 0, 0, CONFIG.TZ) / 60e3, to = zonedToUtc(addDays(d, 1), 0, 0, CONFIG.TZ) / 60e3;
+  if (from < packed.f || to > packed.t) return null;
+  const clock = min => { const t = new Date(min * 60e3 + tzOffsetMs(min * 60e3, CONFIG.TZ)); return `${pad2(t.getUTCHours())}:${pad2(t.getUTCMinutes())}`; };
+  return packed.e
+    .filter(x => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1]) && typeof x[2] === "string" && EVENT_FILE.test(x[2]))
+    .map(x => [packed.f + x[0], packed.f + x[0] + x[1], x[2], eventTitle(x[3])])
+    .filter(x => x[1] > from && x[0] < to)
+    .map(x => [x[0] <= from ? "00:00" : clock(x[0]), x[1] >= to ? "24:00" : clock(x[1]), x[2], x[3]]);
 }
 
 /* ---------- Ledige luker (ren JavaScript, testes med node) ---------- */
@@ -473,7 +726,8 @@ function utcStamp(ms) {
 
 /* ---------- ICS-tolking (ren JavaScript, testes med node) ---------- */
 
-function busyFromIcs(text, fromMs, toMs, keep) {
+// noTravel: de faktiske tidene, uten reisevei rundt. Brukes til kræsj-sjekken i bekreftelsesappen.
+function busyFromIcs(text, fromMs, toMs, keep, noTravel) {
   const events = parseIcs(text).filter(ev => !keep || keep(ev));
   const overridden = {}; // uid → { startMs: true } for enkeltforekomster som er flyttet/endret
   events.forEach(ev => {
@@ -488,7 +742,7 @@ function busyFromIcs(text, fromMs, toMs, keep) {
     if (ev.status === "CANCELLED" || ev.transp === "TRANSPARENT") return;
     const skip = ev.recurrenceId ? {} : (overridden[ev.uid] || {});
     // Avtaler med adresse utenfor Oslo: fotografen trenger reisevei før og etter.
-    const pad = outsideOslo(ev.location) ? CONFIG.TRAVEL_MIN * 60e3 : 0;
+    const pad = !noTravel && outsideOslo(ev.location) ? CONFIG.TRAVEL_MIN * 60e3 : 0;
     expandEvent(ev, fromMs, toMs).forEach(iv => {
       if (!skip[iv.start]) out.push(pad ? { start: iv.start - pad, end: iv.end + pad } : iv);
     });
@@ -525,6 +779,7 @@ function parseIcs(text) {
     else if (name === "TRANSP") cur.transp = value.trim().toUpperCase();
     else if (name === "EXDATE") value.split(",").forEach(v => cur.exdates.push(dt(v)));
     else if (name === "X-FOTOSTALLEN-FOTOGRAF") cur.fotograf = value.trim();
+    else if (name === "SUMMARY") cur.summary = value.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ").trim();
     else if (name === "LOCATION") cur.location = value.replace(/\\([,;\\])/g, "$1").replace(/\\n/gi, " ").trim();
   });
   return events;
@@ -683,6 +938,45 @@ function validZone(tz) {
   }
 }
 
+/* ---------- Forespørsler om andre oppdrag enn bolig ---------- */
+
+/**
+ * Gjør en forespørsel fra siden om til e-posten vi får: { to, subject, body, replyTo }, eller { error }.
+ * Ren JavaScript (testes med node). Linjeskift beholdes bare i meldingen, så ingen felt kan lage egne e-posthoder.
+ */
+function contactMail(b) {
+  const type = CONFIG.CONTACT_TYPES[b && b.type];
+  const navn = clean(b && b.navn, 120), epost = clean(b && b.epost, 200), telefon = clean(b && b.telefon, 40);
+  const melding = String(b && b.melding != null ? b.melding : "").replace(/\r\n?/g, "\n").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, 4000);
+  if (!type) return { error: "unknown_type" };
+  if (!navn || !melding || !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(epost)) return { error: "missing_fields" };
+  return {
+    to: CONFIG.CONTACT_TO,
+    replyTo: epost,
+    subject: `Forespørsel: ${type} – ${navn}`,
+    body: [`Type oppdrag: ${type}`, `Navn: ${navn}`, `E-post: ${epost}`, telefon ? `Telefon: ${telefon}` : "", "", melding, "",
+      "Sendt fra bestillingssiden. Svar på denne e-posten går rett til kunden."].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n"),
+  };
+}
+
+function contact(b) {
+  try {
+    // Skjult felt som bare roboter fyller ut: svar som om alt gikk bra, men send ingenting.
+    if (clean(b.web, 200)) return json({ ok: true });
+    const mail = contactMail(b);
+    if (mail.error) return json({ ok: false, error: mail.error });
+    const cache = CacheService.getScriptCache(), key = "contacts_" + Math.floor(Date.now() / 3600e3);
+    const n = +(cache.get(key) || 0);
+    if (n >= CONFIG.MAX_CONTACTS_PER_HOUR) return json({ ok: false, error: "rate_limited" });
+    cache.put(key, String(n + 1), 3700);
+    GmailApp.sendEmail(mail.to, mail.subject, mail.body, { name: "Fotostallen bestilling", replyTo: mail.replyTo });
+    return json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return json({ ok: false, error: "server" });
+  }
+}
+
 /* ---------- Diverse ---------- */
 
 function clean(v, max) {
@@ -705,4 +999,4 @@ function json(obj) {
 }
 
 // Gjør funksjonene tilgjengelige for testene i node (ignoreres i Apps Script).
-if (typeof module !== "undefined") module.exports = { outsideOslo, windowKeys, summarizeForecast, busyFromIcs, parseIcs, computeSlots, buildMasks, bookingIcs, bookingTitle, pickFree, slotsOfDay, eveningKey, sunsetUtc, slotStart, bookingRef, zonedToUtc, fmtYmd, addDays, ymd, CONFIG, ANY };
+if (typeof module !== "undefined") module.exports = { doPost, contactMail, pairBusy, PAIR_UNTIL, packBusy, busyOfDay, eventFile, eventTitle, utf8Len, singleEvents, packEvents, eventsOfDay, eventsAhead, outsideOslo, windowKeys, summarizeForecast, busyFromIcs, parseIcs, computeSlots, buildMasks, bookingIcs, bookingTitle, pickFree, slotsOfDay, eveningKey, sunsetUtc, slotStart, bookingRef, zonedToUtc, fmtYmd, addDays, ymd, CONFIG, ANY };

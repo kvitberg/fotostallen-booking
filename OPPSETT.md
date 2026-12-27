@@ -9,7 +9,7 @@ iCloud: «Glenn Foto», «Scott foto», …  ◀──les og skriv (CalDAV)─�
 bookingsiden  ◀──ledige luker / nye bookinger──▶  Apps Script (Scotts Google-konto, kø)
 ```
 
-- **Synkjobben** (`synk/kalendersynk.mjs`) bruker samme iCloud-innlogging som fakturaroboten (leses fra fakturarobotens `.env.local`). Til Apps Script-en sender den bare ett tegn per dag og fotograf som sier hvilke luker som er ledige. Titler og detaljer fra kalenderne forlater aldri Macen.
+- **Synkjobben** (`synk/kalendersynk.mjs`) bruker samme iCloud-innlogging som fakturaroboten (leses fra fakturarobotens `.env.local`). Til Apps Script-en sender den bare ett tegn per dag og fotograf som sier hvilke luker som er ledige. Detaljer fra kalenderne forlater aldri Macen, med ett unntak: tittelen på enkeltavtaler i fotografens hovedkalender, som bekreftelsesappen viser (se under).
 - **Apps Script-en** (`apps-script/Code.gs`) svarer bookingsiden og holder nye bookinger i en kø. En booket luke blir opptatt med en gang.
 - **Bookingen** legges i kalenderen til fotografen kunden valgte. Velger kunden «Første ledige», trekker siden en tilfeldig fotograf som er ledig på tidspunktet og viser den fotografen («Første ledige → Kristine»). Bookingen havner hos den fotografen.
 - **Fakturaroboten** ser bookingen som et oppdrag (tittel «Nettbooking fotografering – Navn – Adresse», kundeinfo i notatet). Tittelen har ikke vanlig «Kontor:Megler»-format, så oppdraget havner i **Sjekk**. Når oppdraget er bekreftet, gi tittelen vanlig format, så faktureres det som andre oppdrag. Avlyses det, slett avtalen.
@@ -77,6 +77,19 @@ Endringer må gjøres to steder:
 
 - `index.html`: `PHOTOGRAPHERS`, `DURATION_MIN`, `DAY_SLOTS`, `EVENING`, `WORKDAYS`, `MIN_LEAD_HOURS`, `AUTO_ASSIGN_EXCLUDE`
 - `apps-script/Code.gs`: `CONFIG` øverst. `ICLOUD_CALENDARS` sier hvilken iCloud-kalender som hører til hvilken fotograf. Lim inn filen på nytt i Apps Script og lag ny versjon av distribusjonen.
+
+## Kræsj-sjekk i bekreftelsesappen
+
+Synkjobben sender også når hver fotograf er opptatt (bare tidene, ingen adresser eller notater). For enkeltavtaler i fotografens hovedkalender sendes filnavnet (en tilfeldig ID) og tittelen med, slik at fotografen ser hvilken avtale det gjelder og bekreftelsesappen kan bytte ut en avtale som er lagt inn for hånd. Scott ba om titlene 27.12.2026. De gis bare ut med `BUSY_TOKEN`, og bare for fotografens egen kalender. De lagres som `EVENTS_<fotograf>` ved siden av `BUSY_<fotograf>` og kommer som `events` i svaret på `busy`. Bekreftelsesappen spør om én dag og sier fra til fotografen når et nytt oppdrag kræsjer med en annen avtale.
+
+- Skriptegenskapen `BUSY_TOKEN` her og `OPPTATT_KODE` i bekreftelsesappen må være samme kode. Uten den svarer bookingappen ingen.
+- Appene avtaler koden selv: kjør `kobleKalendersjekk` én gang fra editoren til bekreftelsesappen. Den lager koden og gir den hit (`pair`), så ingen ser eller skriver den. Bookingappen tar bare imot en kode når den ikke har noen, og bare fram til `PAIR_UNTIL` i `Code.gs`. Skal det kobles på nytt senere: slett begge egenskapene, sett en ny frist og lag ny versjon.
+- Vil du heller gjøre det for hånd, lager du koden slik og limer den inn begge steder:
+
+  ```bash
+  uuidgen | tr -d '\n' | LANG=en_US.UTF-8 pbcopy
+  ```
+- Kalendernavnene i `ICLOUD_CALENDARS` må være like navnene i bekreftelsesappens `CONFIG.FOTOGRAFER`. En test i fotostallen-bekreftelse sjekker det.
 
 ## Tester
 
