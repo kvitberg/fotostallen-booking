@@ -1003,9 +1003,54 @@
     .field input, .field textarea { font-size: 16px; }
   }
 </style>
+
+<style id="meny-stil">
+  /* Hovedmeny (velg type oppdrag) og forespørselsskjema for alt annet enn bolig. data-vis på .wrap styrer hva som vises. */
+  .wrap:not([data-vis="bolig"]) .layout, .wrap:not([data-vis="bolig"]) .stepper { display: none; }
+  .wrap:not([data-vis="meny"]) .meny, .wrap:not([data-vis="kontakt"]) .spor { display: none; }
+  .til-meny { margin: 14px 0 0; padding: 6px 0; background: none; border: 0; font: inherit; font-size: 12px; color: var(--gra); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+  .til-meny:hover { color: var(--rod); }
+  h1:focus { outline: none; }
+
+  .meny { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .meny ul { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--svart); }
+  .meny a { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; align-items: center; padding: 17px 0; border-bottom: 1px solid var(--line); color: var(--svart); text-decoration: none; transition: padding .35s var(--ease), color .2s; }
+  .meny a::before { content: ""; position: absolute; left: 0; top: -1px; bottom: -1px; width: 6px; background: var(--rod); transform: scaleY(0); transform-origin: top; transition: transform .35s var(--ease); }
+  .meny b { font-size: clamp(20px, 2.3vw, 30px); line-height: 1.1; letter-spacing: -.02em; }
+  .meny a span { color: var(--gra); font-size: 13px; }
+  .meny a:hover, .meny a:focus-visible, .meny a.aktiv { padding-left: 22px; color: #b3262c; }
+  .meny a:hover::before, .meny a:focus-visible::before, .meny a.aktiv::before { transform: scaleY(1); }
+  .meny a:focus-visible { outline: 2px solid var(--rod); outline-offset: 2px; }
+  .meny-bilde { position: sticky; top: 20px; aspect-ratio: 4 / 5; background: var(--rosa); overflow: hidden; }
+  .meny-bilde img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s var(--ease); }
+  .meny-bilde img.merke { inset: 50% auto auto 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; object-fit: contain; }
+  .meny-bilde img.vis { opacity: 1; }
+  @media (max-width: 760px) {
+    .meny { grid-template-columns: minmax(0, 1fr); }
+    .meny-bilde { display: none; }
+    .meny a { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 15px 0; }
+  }
+
+  .spor { max-width: 640px; }
+  .spor .field label { color: #5c5558; }
+  .spor .hjelp { margin: 6px 0 0; font-size: 13px; color: #5c5558; }
+  .spor .feil { margin: 8px 0 0; font-size: 13.5px; color: #b3262c; }
+  .spor .feil:empty { display: none; }
+  .spor .skjult { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .spor-knapper { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .spor-knapper .btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--svart); }
+  .spor-knapper .btn.primary { color: #fff; }
+  .spor-status { margin: 14px 0 0; font-size: 13px; color: #5c5558; min-height: 1.5em; }
+  .spor-reserve { border-top: 2px solid var(--svart); padding-top: 22px; }
+  .spor-reserve h2, .spor-takk h2 { margin: 0 0 10px; font-size: clamp(22px, 3vw, 32px); letter-spacing: -.03em; line-height: 1.1; }
+  .spor-reserve p, .spor-takk p { margin: 0 0 12px; max-width: 58ch; }
+  .spor-reserve textarea { width: 100%; min-height: 190px; margin-top: 6px; padding: 14px; border: 1px solid var(--line); background: #fff; font: 13px/1.55 var(--sans); color: var(--svart); resize: vertical; }
+  .spor-takk { border-top: 2px solid var(--svart); padding-top: 22px; }
+  @media (prefers-reduced-motion: reduce) { .meny a, .meny a::before, .meny-bilde img { transition: none; } }
+</style>
 </head>
 <body>
-<main class="wrap">
+<main class="wrap" data-vis="meny">
   <header class="head">
     <div class="stamp" aria-hidden="true"><b id="stampYear"></b><span id="stampMonth"></span></div>
     <div class="head-panel">
@@ -1019,11 +1064,61 @@
       </ol>
     </div>
     <div class="head-main">
-      <h1>Bestill fotografering</h1>
-      <p class="lead">Fotografering av bolig og interiør</p>
+      <h1 id="tittel" tabindex="-1">Hva skal vi fotografere?</h1>
+      <p class="lead" id="lead">Velg type oppdrag, så får du spørsmålene som hører til.</p>
+      <button type="button" class="til-meny" id="tilMeny" hidden>Bytt type oppdrag</button>
     </div>
     </div>
   </header>
+
+  <nav class="meny" id="meny" aria-label="Type oppdrag">
+    <ul>
+      <li><a href="?type=bolig" data-type="bolig" class="aktiv"><b>Bolig</b><span>Leiligheter, hus og hytter som skal selges. Fast pris, du velger tid selv.</span></a></li>
+      <li><a href="?type=interior" data-type="interior"><b>Interiør og arkitektur</b><span>Hjem, hoteller og kontorer, for arkitekter og interiørarkitekter.</span></a></li>
+      <li><a href="?type=portrett" data-type="portrett"><b>Portrett</b><span>Ansatte, ledere og pressebilder, i studio eller hos dere.</span></a></li>
+      <li><a href="?type=film" data-type="film"><b>Film</b><span>Korte filmer til sosiale medier og lengre filmer til nett og reklame.</span></a></li>
+      <li><a href="?type=reklame" data-type="reklame"><b>Reklame og merkevare</b><span>Produktbilder, kampanjer og reportasjer.</span></a></li>
+      <li><a href="?type=bryllup" data-type="bryllup"><b>Bryllup</b><span>Vielsen, portrettene og festen.</span></a></li>
+      <li><a href="?type=annet" data-type="annet"><b>Noe annet</b><span>Fortell hva du trenger, så finner vi ut av det sammen.</span></a></li>
+    </ul>
+    <div class="meny-bilde" aria-hidden="true">
+      <img class="vis" data-for="bolig" src="img/meny/bolig.jpg" alt="" width="1100" height="734">
+      <img data-for="interior" src="img/meny/interior.jpg" alt="" loading="lazy">
+      <img data-for="portrett" src="img/meny/portrett.jpg" alt="" loading="lazy">
+      <img data-for="film" src="img/meny/film.jpg" alt="" loading="lazy">
+      <img data-for="reklame" src="img/meny/reklame.jpg" alt="" loading="lazy">
+      <img class="merke" data-for="bryllup annet" src="img/fs_logo_red_rgb.png" alt="">
+    </div>
+  </nav>
+
+  <section class="spor" id="spor" aria-labelledby="tittel">
+    <form id="sporSkjema" novalidate>
+      <div class="field"><label for="k_navn">Navn</label><input id="k_navn" autocomplete="name" required><p class="feil" id="k_navn_feil"></p></div>
+      <div class="field"><label for="k_epost">E-post</label><input id="k_epost" type="email" autocomplete="email" inputmode="email" required><p class="feil" id="k_epost_feil"></p></div>
+      <div class="field"><label for="k_tlf">Telefon <span class="o">(valgfritt)</span></label><input id="k_tlf" type="tel" autocomplete="tel" inputmode="tel"></div>
+      <div class="field"><label for="k_melding">Hva gjelder det?</label><p class="hjelp" id="k_hjelp"></p><textarea id="k_melding" rows="6" aria-describedby="k_hjelp" required></textarea><p class="feil" id="k_melding_feil"></p></div>
+      <div class="skjult" aria-hidden="true"><label for="k_web">La dette feltet stå tomt</label><input id="k_web" tabindex="-1" autocomplete="off"></div>
+      <div class="spor-knapper"><button type="submit" class="btn primary" id="sporSend">Send forespørsel</button></div>
+      <p class="spor-status" id="sporStatus" role="status"></p>
+    </form>
+    <div class="spor-reserve" id="sporReserve" hidden>
+      <h2 id="sporReserveH" tabindex="-1">Vi fikk ikke sendt forespørselen herfra</h2>
+      <p>Meldingen din er ikke borte. Den ligger klar under. Send den til <b>kontakt@fotostallen.no</b> fra e-posten din, så svarer vi deg der.</p>
+      <label for="sporTekst">Meldingen din</label>
+      <textarea id="sporTekst" readonly></textarea>
+      <div class="spor-knapper">
+        <button type="button" class="btn primary" id="sporKopier">Kopier meldingen</button>
+        <a class="btn" id="sporPost" href="mailto:kontakt@fotostallen.no">Åpne e-postprogrammet</a>
+        <button type="button" class="btn" id="sporIgjen">Prøv å sende igjen</button>
+      </div>
+      <p class="spor-status" id="sporKopiert" role="status"></p>
+    </div>
+    <div class="spor-takk" id="sporTakk" hidden>
+      <h2 id="sporTakkH" tabindex="-1">Takk. Forespørselen er sendt.</h2>
+      <p id="sporTakkTekst"></p>
+      <div class="spor-knapper"><button type="button" class="btn" id="sporNy">Til oversikten</button></div>
+    </div>
+  </section>
 
   <div class="layout">
     <section>
@@ -3355,6 +3450,136 @@ updateFaktura();
 goStep(1, false);
 // Hent ledighet i bakgrunnen, så kalenderen er klar når kunden kommer til steg 2.
 loadMonth(view);
+
+/* ---------- Hovedmeny og forespørsler om andre oppdrag enn bolig ---------- */
+
+// Bolig bestilles i stegene under. De andre typene sender en forespørsel på e-post via samme webapp (action "contact").
+const TYPER = {
+  bolig:    { navn: "Bolig" },
+  interior: { navn: "Interiør og arkitektur", hjelp: "Hva slags prosjekt er det, hvor ligger det, og omtrent hvor mange bilder trenger du?" },
+  portrett: { navn: "Portrett", hjelp: "Hvor mange skal fotograferes, og skal vi komme til dere eller ta det i studio?" },
+  film:     { navn: "Film", hjelp: "Hva skal filmen brukes til, omtrent hvor lang skal den være, og når trenger du den?" },
+  reklame:  { navn: "Reklame og merkevare", hjelp: "Hva skal fotograferes, hvor mange bilder trenger du, og hvor skal bildene brukes?" },
+  bryllup:  { navn: "Bryllup", hjelp: "Når og hvor er bryllupet, og hvor mye av dagen ønsker dere fotografert?" },
+  annet:    { navn: "Noe annet", hjelp: "Fortell hva du trenger, så finner vi ut av det sammen." },
+};
+let sporType = null;
+
+function settTittel(tekst) {
+  // Samme ord-for-ord-oppdeling som toppen får ved lasting, så overskriften ser lik ut i alle visninger.
+  $("#tittel").innerHTML = tekst.split(/\s+/).map((w, i) => `<span class="wm"><span style="--w:${i}">${esc(w)}</span></span>`).join(" ");
+}
+
+function visType(type, { historikk = true, fokus = true } = {}) {
+  if (type && !TYPER[type]) type = null;
+  const vis = !type ? "meny" : type === "bolig" ? "bolig" : "kontakt";
+  $(".wrap").dataset.vis = vis;
+  $("#tilMeny").hidden = vis === "meny";
+  if (vis === "meny") { settTittel("Hva skal vi fotografere?"); $("#lead").textContent = "Velg type oppdrag, så får du spørsmålene som hører til."; }
+  if (vis === "bolig") { settTittel("Bestill fotografering"); $("#lead").textContent = "Fotografering av bolig som skal selges"; }
+  if (vis === "kontakt") {
+    sporType = type;
+    settTittel(TYPER[type].navn);
+    $("#lead").textContent = "Send oss en forespørsel, så svarer vi med et tilbud.";
+    $("#k_hjelp").textContent = TYPER[type].hjelp;
+    sporVis("skjema");
+  }
+  document.title = vis === "meny" ? "Bestill fotografering | Fotostallen" : `${TYPER[type].navn} | Fotostallen`;
+  if (historikk) {
+    const q = new URLSearchParams(location.search);
+    if (type) q.set("type", type); else q.delete("type");
+    const sok = q.toString();
+    history.pushState({ type }, "", location.pathname + (sok ? "?" + sok.replace(/=(&|$)/g, "$1") : ""));
+  }
+  if (fokus) { window.scrollTo({ top: 0 }); $("#tittel").focus({ preventScroll: true }); }
+}
+
+$$("#meny a").forEach(a => {
+  const bilde = () => {
+    $$("#meny a").forEach(x => x.classList.toggle("aktiv", x === a));
+    $$(".meny-bilde img").forEach(i => i.classList.toggle("vis", i.dataset.for.split(" ").includes(a.dataset.type)));
+  };
+  a.addEventListener("mouseenter", bilde);
+  a.addEventListener("focus", bilde);
+  a.addEventListener("click", e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;   // ny fane virker som vanlig lenke
+    e.preventDefault();
+    visType(a.dataset.type);
+  });
+});
+$("#tilMeny").addEventListener("click", () => visType(null));
+$("#sporNy").addEventListener("click", () => visType(null));
+window.addEventListener("popstate", () => visType(new URLSearchParams(location.search).get("type"), { historikk: false }));
+
+function sporVis(del) {
+  $("#sporSkjema").hidden = del !== "skjema";
+  $("#sporReserve").hidden = del !== "reserve";
+  $("#sporTakk").hidden = del !== "takk";
+}
+
+const sporFelt = id => $("#" + id).value.trim();
+function sporFeil() {
+  const feil = {
+    k_navn: sporFelt("k_navn") ? "" : "Skriv navnet ditt.",
+    k_epost: /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(sporFelt("k_epost")) ? "" : "Skriv en e-postadresse vi kan svare til, for eksempel navn@firma.no.",
+    k_melding: sporFelt("k_melding") ? "" : "Skriv litt om hva du trenger.",
+  };
+  let forste = null;
+  Object.keys(feil).forEach(id => {
+    const el = $("#" + id);
+    $("#" + id + "_feil").textContent = feil[id];
+    el.classList.toggle("err", !!feil[id]);
+    if (feil[id]) { el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-describedby", id + "_feil" + (id === "k_melding" ? " k_hjelp" : "")); forste = forste || el; }
+    else { el.removeAttribute("aria-invalid"); if (id === "k_melding") el.setAttribute("aria-describedby", "k_hjelp"); else el.removeAttribute("aria-describedby"); }
+  });
+  if (forste) forste.focus();
+  return !forste;
+}
+
+// Teksten kunden kan sende selv hvis vi ikke får sendt herfra.
+function sporTekst() {
+  return [`Type oppdrag: ${TYPER[sporType].navn}`, `Navn: ${sporFelt("k_navn")}`, `E-post: ${sporFelt("k_epost")}`,
+    sporFelt("k_tlf") ? `Telefon: ${sporFelt("k_tlf")}` : "", "", sporFelt("k_melding")].filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n");
+}
+
+async function sporSend() {
+  const btn = $("#sporSend");
+  btn.disabled = true; btn.textContent = "Sender …"; $("#sporStatus").textContent = "";
+  let ok = false;
+  try {
+    const stopp = new AbortController(), ur = setTimeout(() => stopp.abort(), 20000);
+    const r = await fetch(AVAILABILITY_URL, {
+      method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, signal: stopp.signal,
+      body: JSON.stringify({ action: "contact", type: sporType, navn: sporFelt("k_navn"), epost: sporFelt("k_epost"), telefon: sporFelt("k_tlf"), melding: $("#k_melding").value, web: $("#k_web").value }),
+    });
+    clearTimeout(ur);
+    ok = !!(await r.json()).ok;
+  } catch (err) { ok = false; }
+  btn.disabled = false; btn.textContent = "Send forespørsel";
+  if (ok) {
+    $("#sporTakkTekst").textContent = `Vi har fått forespørselen din om ${TYPER[sporType].navn.toLowerCase()} og svarer deg på ${sporFelt("k_epost")}.`;
+    ["k_melding", "k_web"].forEach(id => { $("#" + id).value = ""; });
+    sporVis("takk"); $("#sporTakkH").focus();
+  } else {
+    // Ingenting skal gå tapt: vis meldingen, og la kunden kopiere den eller åpne e-postprogrammet selv.
+    const tekst = sporTekst();
+    $("#sporTekst").value = tekst;
+    $("#sporPost").href = `mailto:kontakt@fotostallen.no?subject=${encodeURIComponent("Forespørsel: " + TYPER[sporType].navn)}&body=${encodeURIComponent(tekst)}`;
+    $("#sporKopiert").textContent = "";
+    sporVis("reserve"); $("#sporReserveH").focus();
+  }
+}
+$("#sporSkjema").addEventListener("submit", e => { e.preventDefault(); if (sporFeil()) sporSend(); });
+$("#sporIgjen").addEventListener("click", () => { sporVis("skjema"); sporSend(); });
+$("#sporKopier").addEventListener("click", async () => {
+  const felt = $("#sporTekst");
+  let ok = false;
+  try { await navigator.clipboard.writeText(felt.value); ok = true; }
+  catch (err) { felt.focus(); felt.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+  $("#sporKopiert").textContent = ok ? "Kopiert. Lim den inn i en e-post til kontakt@fotostallen.no." : "Vi fikk ikke kopiert. Marker teksten over og kopier den selv.";
+});
+
+visType(new URLSearchParams(location.search).get("type"), { historikk: false, fokus: false });
 
 /* ---------- Innebygging ---------- */
 
