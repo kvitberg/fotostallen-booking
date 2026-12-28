@@ -3470,7 +3470,7 @@ const TYPER = {
   bryllup:  { navn: "Bryllup" },
   annet:    { navn: "Noe annet", hjelp: "Fortell hva du trenger, så finner vi ut av det sammen." },
 };
-let sporType = null;
+let sporType = null, sporTegnet = null;   // sporTegnet: typen feltene sist ble tegnet for
 
 function settTittel(tekst) {
   // Samme ord-for-ord-oppdeling som toppen får ved lasting, så overskriften ser lik ut i alle visninger.
@@ -3489,7 +3489,7 @@ function visType(type, { historikk = true, fokus = true } = {}) {
     settTittel(TYPER[type].navn);
     $("#lead").textContent = "Send oss en forespørsel, så svarer vi med et tilbud.";
     // Navn, e-post og telefon følger med når kunden bytter type. Resten hører til typen og tegnes på nytt.
-    sporTegn(type);
+    if (type !== sporTegnet) { sporTegn(type); sporTegnet = type; }
     sporVis("skjema");
   }
   document.title = vis === "meny" ? "Bestill fotografering | Fotostallen" : `${TYPER[type].navn} | Fotostallen`;
@@ -3537,7 +3537,7 @@ function sporTegn(type) {
     const flere = f.slag === "flervalg";
     return `<div class="sporsmal"${f.visHvis ? ` data-hvis="${f.visHvis.id}" data-verdi="${esc(f.visHvis.verdi)}" hidden` : ""}>
       <p class="q-navn" id="ql_${f.id}">${esc(f.navn)}${flere ? ' <span class="o">(flere kan velges)</span>' : ""}</p>
-      <div class="chips" id="${id}" role="${flere ? "group" : "radiogroup"}" aria-labelledby="ql_${f.id}">${f.valg.map(v => `<label class="chip"><input type="${flere ? "checkbox" : "radio"}" name="${id}" value="${esc(v)}"><span>${esc(v)}</span></label>`).join("")}</div>
+      <div class="chips" id="${id}" role="${flere ? "group" : "radiogroup"}" aria-labelledby="ql_${f.id}">${f.valg.map(v => `<label class="chip"><input type="${flere ? "checkbox" : "radio"}" name="${id}" value="${esc(v)}" autocomplete="off"><span>${esc(v)}</span></label>`).join("")}</div>
       <p class="feil" id="${id}_feil"></p></div>`;
   }).join("");
   $("#k_melding").value = "";
@@ -3568,7 +3568,18 @@ $("#sporFelt").addEventListener("click", e => {
   if (var_) inn.checked = false; else inn.dataset.valgt = "1";
   sporBetinget();
 });
+// Mellomrom på et valgt enkeltvalg gir ikke klikk i nettleseren, så det må velges bort her.
+$("#sporFelt").addEventListener("keydown", e => {
+  const inn = e.target.closest('input[type="radio"]');
+  if (!inn || e.key !== " " || !inn.checked) return;
+  e.preventDefault(); inn.checked = false; inn.dataset.valgt = ""; sporBetinget();
+});
 $("#sporFelt").addEventListener("change", () => sporBetinget());
+// Kommer kunden tilbake med nettleserens tilbakeknapp, skal det som vises stemme med det som er valgt.
+window.addEventListener("pageshow", () => {
+  $$('#sporFelt input[type="radio"]').forEach(i => { i.dataset.valgt = i.checked ? "1" : ""; });
+  if (sporType) sporBetinget();
+});
 function sporBetinget() {
   const svar = sporSvar();
   $$("#sporFelt [data-hvis]").forEach(el => { el.hidden = svar[el.dataset.hvis] !== el.dataset.verdi; });
@@ -3617,7 +3628,7 @@ async function sporSend() {
   if (ok) {
     $("#sporTakkTekst").textContent = `Vi har fått forespørselen din om ${TYPER[sporType].navn.toLowerCase()} og svarer deg på ${sporFelt("k_epost")}.`;
     $("#k_web").value = "";
-    sporTegn(sporType);
+    sporTegn(sporType);   // sendt: tøm svarene, men behold navn, e-post og telefon
     sporVis("takk"); $("#sporTakkH").focus();
   } else {
     // Ingenting skal gå tapt: vis meldingen, og la kunden kopiere den eller åpne e-postprogrammet selv.

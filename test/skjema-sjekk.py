@@ -84,6 +84,22 @@ with sync_playwright() as p:
         apne("bolig")
         sjekk(10, "boligløpet er urørt", syn(".layout") and syn('.step[data-step="1"]') and not syn("#spor"))
 
+        apne("portrett"); kontakt(); pg.fill("#q_dato", "uke 12"); pg.fill("#k_melding", "Ti ansatte."); velg("hvor", "I studio")
+        pg.click("#tilMeny"); pg.wait_for_timeout(300); pg.click('#meny a[data-type="portrett"]'); pg.wait_for_timeout(400)
+        sjekk(12, "samme type igjen beholder alt kunden har skrevet", pg.input_value("#q_dato") == "uke 12" and pg.input_value("#k_melding") == "Ti ansatte." and valgt("hvor") == ["I studio"], f"{pg.input_value('#q_dato')!r} {pg.input_value('#k_melding')!r} {valgt('hvor')}")
+
+        apne("interior"); velg("flere", "Ja"); pg.locator('#q_flere input[value="Ja"]').focus(); pg.keyboard.press("Space"); pg.wait_for_timeout(200)
+        sjekk(13, "mellomrom velger bort et enkeltvalg", valgt("flere") == [] and not syn("#q_hvem"), f"{valgt('flere')} hvem synlig {syn('#q_hvem')}")
+        pg.keyboard.press("Space"); pg.wait_for_timeout(200)
+        sjekk(13, "mellomrom velger det igjen", valgt("flere") == ["Ja"] and syn("#q_hvem"), str(valgt("flere")))
+
+        apne("interior"); velg("flere", "Ja"); velg("hvem", "Arkitekt")
+        pg.goto(U.replace("index.html", "embed-kode.html")); pg.wait_for_timeout(300); pg.go_back(); pg.wait_for_timeout(900)
+        sjekk(14, "etter tilbake i nettleseren vises det som er valgt", not (valgt("hvem") and not syn("#q_hvem")) and (valgt("flere") != ["Ja"] or syn("#q_hvem")), f"flere {valgt('flere')} hvem {valgt('hvem')} synlig {syn('#q_hvem')}")
+        if valgt("flere") == ["Ja"]:
+            velg("flere", "Ja")
+            sjekk(14, "første klikk etter tilbake velger bort", valgt("flere") == [], str(valgt("flere")))
+
         apne("interior")
         sjekk(11, "ingen sideveis rulling eller sidefeil", not pg.evaluate("document.documentElement.scrollWidth > innerWidth") and not sidefeil, str(sidefeil[:2]))
         pg.close()
