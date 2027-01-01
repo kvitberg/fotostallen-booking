@@ -36,13 +36,18 @@ test("film spør om statister, bryllup kaller datoen bryllupsdato og krever den"
 });
 
 test("portrett, reklame og bryllup har feltene fra spesifikasjonen", () => {
-  assert.deepStrictEqual(feltFor("portrett").map(x => [x.id, x.slag]), [["dato", "tekst"], ["sted", "tekst"], ["personer", "tall"], ["hvor", "valg"], ["bruk", "flervalg"]]);
+  assert.deepStrictEqual(feltFor("portrett").map(x => [x.id, x.slag]), [["dato", "tekst"], ["sted", "tekst"], ["personer", "tall"], ["hvor", "valg"], ["bruk", "flervalg"], ["frist", "valg"]]);
+  assert.strictEqual(feltFor("portrett")[5].navn, "Når trenger du bildene?");
+  assert.deepStrictEqual(feltFor("portrett")[5].valg, ["Innen 1 uke", "Innen 2 uker", "Innen en måned", "Ingen fast dato"]);
   assert.deepStrictEqual(feltFor("portrett")[3].valg, ["I studio", "Hos oss", "Ute", "Vet ikke"]);
   assert.deepStrictEqual(feltFor("portrett")[4].valg, ["Nettside og LinkedIn", "Presse", "Annonsering"]);
   assert.deepStrictEqual(feltFor("reklame").map(x => x.id), ["dato", "sted", "motiv", "antall", "bruk"]);
   assert.deepStrictEqual(feltFor("reklame")[2].valg, ["Produkter", "Kampanje med folk", "Reportasje"]);
   assert.deepStrictEqual(feltFor("reklame")[4].valg, ["Nettside og sosiale medier", "Annonser", "Trykk"]);
-  assert.deepStrictEqual(feltFor("bryllup").map(x => x.id), ["dato", "sted", "omfang", "gjester", "leveranse"]);
+  assert.deepStrictEqual(feltFor("bryllup").map(x => x.id), ["dato", "sted", "omfang", "gjester", "leveranse", "kilde"]);
+  assert.strictEqual(feltFor("bryllup")[5].navn, "Hvordan fant du oss?");
+  assert.deepStrictEqual(feltFor("bryllup")[5].valg, ["Instagram", "Google", "Anbefalt av noen", "Annet"]);
+  assert.strictEqual(feltFor("bryllup")[5].slag, "valg");
   assert.deepStrictEqual(feltFor("bryllup")[2].valg, ["Vielse og portretter", "Til og med middag", "Hele dagen"]);
   assert.deepStrictEqual(feltFor("bryllup")[4].valg, ["Foto", "Film", "Begge"]);
   assert.deepStrictEqual(feltFor("film")[2].valg, ["Sosiale medier", "Nettside", "Reklame", "Annet"]);
@@ -85,4 +90,9 @@ test("påkrevde felt og tall valideres", () => {
     assert.deepStrictEqual(foresporselFeil("portrett", { personer: v }), { personer: "Skriv et tall mellom 1 og 9999." }, v);
   assert.deepStrictEqual(foresporselFeil("portrett", { personer: " 12 " }), {});
   assert.deepStrictEqual(foresporselFeil("portrett", { personer: "" }), {});
+});
+
+test("tidshorisont og kilde kommer med i teksten når de er besvart", () => {
+  assert.strictEqual(foresporselTekst("portrett", { personer: "12", frist: "Innen 2 uker" }), "Antall personer: 12\nNår trenger du bildene?: Innen 2 uker");
+  assert.strictEqual(foresporselTekst("bryllup", { dato: "14.08.2027", kilde: "Instagram" }), "Bryllupsdato: 14.08.2027\nHvordan fant du oss?: Instagram");
 });

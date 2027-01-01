@@ -1031,18 +1031,46 @@
     .meny a { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 15px 0; }
   }
 
-  .spor { max-width: 640px; }
-  .spor .field label { color: #5c5558; }
-  .spor .hjelp { margin: 6px 0 0; font-size: 13px; color: #5c5558; }
+  /* Forespørselsskjemaet: bildet for typen og gangen i saken til venstre, skjemaet i tre deler til høyre. */
+  .spor { display: grid; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); gap: clamp(28px, 5vw, 84px); align-items: start; }
+  .spor-side { position: sticky; top: 20px; }
+  .spor-bilde { position: relative; aspect-ratio: 4 / 5; background: var(--rosa); overflow: hidden; }
+  .spor-bilde img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .spor-bilde.merke img { position: absolute; inset: 50% auto auto 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px; object-fit: contain; }
+  .spor-gang { list-style: none; counter-reset: gang; margin: 24px 0 0; padding: 0; border-top: 2px solid var(--svart); }
+  .spor-gang li { counter-increment: gang; display: grid; grid-template-columns: 30px minmax(0, 1fr); padding: 13px 0; border-bottom: 1px solid var(--line); }
+  .spor-gang li::before { content: counter(gang); grid-row: span 2; font-weight: 700; color: var(--rod); }
+  .spor-gang b { font-size: 14px; }
+  .spor-gang span { font-size: 12.5px; color: #5c5558; }
+  .spor-del { min-width: 0; margin: 0 0 clamp(30px, 5vh, 48px); padding: 16px 0 0; border: 0; border-top: 2px solid var(--svart); }
+  .spor-del legend { float: left; width: 100%; margin: 0 0 4px; padding: 0; font-size: clamp(18px, 2vw, 23px); font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+  .spor-del legend + * { clear: both; }
+  .spor-rad3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; }
+  .spor-rad2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 26px; }
+  .spor .field, .spor .field:first-child { padding-top: 16px; }
+  .spor .field label { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: #3d383a; }
+  .spor .hjelp { margin: 4px 0 0; font-size: 13px; color: #5c5558; }
   .spor .feil { margin: 8px 0 0; font-size: 13.5px; color: #b3262c; }
   .spor .feil:empty { display: none; }
   .spor .skjult { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .sporsmal { padding-top: 18px; }
+  .sporsmal { padding-top: 28px; }
+  .spor .sporsmal + .field { padding-top: 28px; }
+  .spor #sporFelt > .field { max-width: calc(50% - 13px); }
+  .spor #k_melding_navn { margin-bottom: 16px; }
   .sporsmal[hidden] { display: none; }
-  .q-navn { margin: 0 0 10px; font-size: 11.5px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: #5c5558; }
-  .q-navn .o { text-transform: none; letter-spacing: 0; }
-  .spor #sporFelt .field, .spor #sporFelt + .field { padding-top: 18px; }
-  .spor-knapper { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+  .q-navn { margin: 0 0 12px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; color: var(--svart); }
+  .q-navn .o { font-size: 12px; font-weight: 400; letter-spacing: 0; color: #5c5558; white-space: nowrap; }
+  .spor #k_melding { display: block; width: 100%; min-height: 132px; margin-top: 14px; padding: 14px; border: 1px solid var(--svart); background: #fff; font: 15px/1.55 var(--sans); color: var(--svart); resize: vertical; outline: 0; }
+  .spor #k_melding:focus { border-color: var(--rod); box-shadow: 0 0 0 1px var(--rod); }
+  .spor #k_melding.err { border-color: #b3262c; }
+  @media (max-width: 860px) {
+    .spor { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .spor-side { position: static; order: 2; }
+    .spor-bilde { display: none; }
+    .spor-rad3, .spor-rad2 { grid-template-columns: minmax(0, 1fr); }
+    .spor #sporFelt > .field { max-width: none; }
+  }
+  .spor-knapper { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
   .spor-knapper .btn { display: inline-flex; align-items: center; text-decoration: none; color: var(--svart); }
   .spor-knapper .btn.primary { color: #fff; }
   .spor-status { margin: 14px 0 0; font-size: 13px; color: #5c5558; min-height: 1.5em; }
@@ -1097,12 +1125,33 @@
   </nav>
 
   <section class="spor" id="spor" aria-labelledby="tittel">
+    <aside class="spor-side">
+      <div class="spor-bilde" id="sporBilde"><img id="sporImg" src="img/fs_logo_red_rgb.png" alt=""></div>
+      <ol class="spor-gang" aria-label="Slik går det">
+        <li><b>Du sender forespørselen</b><span>Svar på det du vet. Resten tar vi etterpå.</span></li>
+        <li><b>Vi svarer med et tilbud</b><span>Du får det på e-post.</span></li>
+        <li><b>Vi avtaler tid og sted</b><span>Og det praktiske rundt opptaket.</span></li>
+      </ol>
+    </aside>
+    <div class="spor-hoved">
     <form id="sporSkjema" novalidate>
-      <div class="field"><label for="k_navn">Navn</label><input id="k_navn" autocomplete="name" required><p class="feil" id="k_navn_feil"></p></div>
-      <div class="field"><label for="k_epost">E-post</label><input id="k_epost" type="email" autocomplete="email" inputmode="email" required><p class="feil" id="k_epost_feil"></p></div>
-      <div class="field"><label for="k_tlf">Telefon <span class="o">(valgfritt)</span></label><input id="k_tlf" type="tel" autocomplete="tel" inputmode="tel"></div>
-      <div id="sporFelt"></div>
-      <div class="field"><label for="k_melding" id="k_melding_navn">Noe mer vi bør vite?</label><p class="hjelp" id="k_hjelp" hidden></p><textarea id="k_melding" rows="5" maxlength="3000"></textarea><p class="feil" id="k_melding_feil"></p></div>
+      <fieldset class="spor-del">
+        <legend>Om deg</legend>
+        <div class="spor-rad3">
+          <div class="field"><label for="k_navn">Navn</label><input id="k_navn" autocomplete="name" required><p class="feil" id="k_navn_feil"></p></div>
+          <div class="field"><label for="k_epost">E-post</label><input id="k_epost" type="email" autocomplete="email" inputmode="email" required><p class="feil" id="k_epost_feil"></p></div>
+          <div class="field"><label for="k_tlf">Telefon <span class="o">(valgfritt)</span></label><input id="k_tlf" type="tel" autocomplete="tel" inputmode="tel"></div>
+        </div>
+      </fieldset>
+      <fieldset class="spor-del">
+        <legend>Om oppdraget</legend>
+        <div id="sporFelt"></div>
+      </fieldset>
+      <fieldset class="spor-del">
+        <legend id="k_melding_navn">Noe mer vi bør vite?</legend>
+        <p class="hjelp" id="k_hjelp" hidden></p>
+        <textarea id="k_melding" rows="5" maxlength="3000" aria-labelledby="k_melding_navn"></textarea><p class="feil" id="k_melding_feil"></p>
+      </fieldset>
       <div class="skjult" aria-hidden="true"><label for="k_web">La dette feltet stå tomt</label><input id="k_web" tabindex="-1" autocomplete="off"></div>
       <div class="spor-knapper"><button type="submit" class="btn primary" id="sporSend">Send forespørsel</button></div>
       <p class="spor-status" id="sporStatus" role="status"></p>
@@ -1123,6 +1172,7 @@
       <h2 id="sporTakkH" tabindex="-1">Takk. Forespørselen er sendt.</h2>
       <p id="sporTakkTekst"></p>
       <div class="spor-knapper"><button type="button" class="btn" id="sporNy">Til oversikten</button></div>
+    </div>
     </div>
   </section>
 
@@ -3530,7 +3580,7 @@ const sporFelt = id => $("#" + id).value.trim();
 // Tegner feltene som hører til typen (fra foresporsel.js) mellom telefon og fritekst.
 function sporTegn(type) {
   const annet = type === "annet";
-  $("#sporFelt").innerHTML = feltFor(type).map(f => {
+  const biter = feltFor(type).map(f => {
     const id = "q_" + f.id;
     if (f.slag === "tekst" || f.slag === "tall")
       return `<div class="field"><label for="${id}">${esc(f.navn)}</label><input id="${id}" autocomplete="off" ${f.slag === "tall" ? 'inputmode="numeric" maxlength="6"' : 'maxlength="120"'}${f.pakrevd ? " required" : ""}><p class="feil" id="${id}_feil"></p></div>`;
@@ -3539,7 +3589,12 @@ function sporTegn(type) {
       <p class="q-navn" id="ql_${f.id}">${esc(f.navn)}${flere ? ' <span class="o">(flere kan velges)</span>' : ""}</p>
       <div class="chips" id="${id}" role="${flere ? "group" : "radiogroup"}" aria-labelledby="ql_${f.id}">${f.valg.map(v => `<label class="chip"><input type="${flere ? "checkbox" : "radio"}" name="${id}" value="${esc(v)}" autocomplete="off"><span>${esc(v)}</span></label>`).join("")}</div>
       <p class="feil" id="${id}_feil"></p></div>`;
-  }).join("");
+  });
+  // Dato og sted står side om side, spørsmålene under.
+  $("#sporFelt").innerHTML = `<div class="spor-rad2">${biter.slice(0, 2).join("")}</div>${biter.slice(2).join("")}`;
+  const bilde = ["interior", "portrett", "film", "reklame"].includes(type);
+  $("#sporImg").src = bilde ? `img/meny/${type}.jpg` : "img/fs_logo_red_rgb.png";
+  $("#sporBilde").classList.toggle("merke", !bilde);
   $("#k_melding").value = "";
   $("#k_melding_navn").textContent = annet ? "Hva gjelder det?" : "Noe mer vi bør vite?";
   $("#k_hjelp").hidden = !annet;

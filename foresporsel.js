@@ -20,6 +20,7 @@ const FORESPORSEL_FELT = {
     { id: "personer", navn: "Antall personer", slag: "tall" },
     { id: "hvor", navn: "Hvor?", slag: "valg", valg: ["I studio", "Hos oss", "Ute", "Vet ikke"] },
     { id: "bruk", navn: "Hva skal bildene brukes til?", slag: "flervalg", valg: ["Nettside og LinkedIn", "Presse", "Annonsering"] },
+    { id: "frist", navn: "Når trenger du bildene?", slag: "valg", valg: ["Innen 1 uke", "Innen 2 uker", "Innen en måned", "Ingen fast dato"] },
   ],
   film: [
     { id: "filmtype", navn: "Type film", slag: "valg", valg: ["Sosiale medier", "Nettside", "Reklame", "Annet"] },
@@ -36,6 +37,7 @@ const FORESPORSEL_FELT = {
     { id: "omfang", navn: "Hvor mye av dagen?", slag: "valg", valg: ["Vielse og portretter", "Til og med middag", "Hele dagen"] },
     { id: "gjester", navn: "Omtrent antall gjester", slag: "tall" },
     { id: "leveranse", navn: "Foto, film eller begge?", slag: "valg", valg: ["Foto", "Film", "Begge"] },
+    { id: "kilde", navn: "Hvordan fant du oss?", slag: "valg", valg: ["Instagram", "Google", "Anbefalt av noen", "Annet"] },
   ],
   annet: [],
 };
